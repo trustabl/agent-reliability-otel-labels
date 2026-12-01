@@ -109,3 +109,129 @@ var (
 	bindingTypes   = []BindingType{Sandbox, ContentSafety, ToolGrants, Retention, DataSecurity, Custom}
 	bindingSources = []BindingSource{Entrypoint, Inherited, Sidecar, External}
 )
+
+// Batch A: Graduated Containment, Sandbox Policy Assurance, Contract-Drift Alerts and Fleet
+// Watch. Names and values from sections 2.1, 2.4, 2.5 and 2.6 of the Trustabl OTEL Labels and
+// Rules Complete Collection. None of them is in the attribute spec yet. The agent is identified
+// by gen_ai.agent.id, not by a trustabl.* key. See spec/keys.json, "feature_labels_a".
+const (
+	// Graduated Containment (2.1).
+
+	// KeyHookStatus is Local: are the Level-1 hooks on (HookStatus)?
+	KeyHookStatus = "trustabl.hook.status"
+	// KeyPolicyCeilingHit is Local / PEP: the agent tried to exceed its ceiling (bool).
+	KeyPolicyCeilingHit = "trustabl.policy.ceiling_hit"
+	// KeyUnsandboxedRun is Local: the agent ran outside any sandbox (bool).
+	KeyUnsandboxedRun = "trustabl.unsandboxed_run"
+	// KeyBridgeAccess is Local: the Level-3 local file bridge was used (bool).
+	KeyBridgeAccess = "trustabl.bridge_access"
+	// KeyGoalBlocked is Local / CP: a constrained agent could not reach a goal it could when
+	// only discovered (bool).
+	KeyGoalBlocked = "trustabl.goal_blocked"
+	// KeyContainmentLevel is CP: current ladder position (ContainmentLevel).
+	KeyContainmentLevel = "trustabl.containment_level"
+
+	// Sandbox Policy Assurance (2.4).
+
+	// KeySandboxProofResult is CP: outcome of the least-privilege proof (ProofResult).
+	KeySandboxProofResult = "trustabl.sandbox.proof_result"
+	// KeySandboxProverResult is CP: outcome of the prover (ProverResult).
+	KeySandboxProverResult = "trustabl.sandbox.prover_result"
+	// KeySandboxCeilingHit is PEP: an identity or contract ceiling blocked something (bool).
+	KeySandboxCeilingHit = "trustabl.sandbox.ceiling_hit"
+	// KeySandboxTightenerProposed is CP: a narrower policy was offered (bool).
+	KeySandboxTightenerProposed = "trustabl.sandbox.tightener_proposed"
+	// KeySandboxSchemaVersion is CP: the OpenShell / Strands / MXC schema version (a version
+	// token, 64 characters at most).
+	KeySandboxSchemaVersion = "trustabl.sandbox.schema_version"
+	// KeySandboxTipHash is CP / PEP: the Merkle-DAG tip of the compiled policy (64 lowercase hex).
+	KeySandboxTipHash = "trustabl.sandbox.tip_hash"
+	// KeySandboxLoadedHash is PEP: the hash of the policy actually loaded (64 lowercase hex).
+	KeySandboxLoadedHash = "trustabl.sandbox.loaded_hash"
+
+	// Contract-Drift Alerts (2.5).
+
+	// KeyDriftDetected is CP / PEP: the runtime diverged from its contract (bool).
+	KeyDriftDetected = "trustabl.drift.detected"
+	// KeyDriftPEP is PEP: where the drift was observed (DriftPEP).
+	KeyDriftPEP = "trustabl.drift.pep"
+	// KeyDriftGoal is CP: goal drift, distinct from contract drift (bool).
+	KeyDriftGoal = "trustabl.drift.goal"
+	// KeyDriftCeilingNarrowed is CP: an identity ceiling tightened the contract (bool).
+	KeyDriftCeilingNarrowed = "trustabl.drift.ceiling_narrowed"
+
+	// Fleet Watch (2.6).
+
+	// KeyFleetIncidentID is CP: the correlated incident (an id).
+	KeyFleetIncidentID = "trustabl.fleet.incident_id"
+	// KeyFleetTopCorrelation is CP: the highest-ranked root-cause key: "file:<ref>",
+	// "host:<ref>" or "class+multi-identity".
+	KeyFleetTopCorrelation = "trustabl.fleet.top_correlation"
+	// KeyFleetAlsoExposed is CP: how many other agents touched the same artifact (int >= 0).
+	KeyFleetAlsoExposed = "trustabl.fleet.also_exposed"
+	// KeyFleetBlacklistActive is CP: a temporary root-cause deny is in force (bool).
+	KeyFleetBlacklistActive = "trustabl.fleet.blacklist_active"
+	// KeyFleetCorrelationRank is CP: rank among multiple correlations (int >= 1).
+	KeyFleetCorrelationRank = "trustabl.fleet.correlation_rank"
+)
+
+// HookStatus says whether the Level-1 hooks are on.
+type HookStatus string
+
+const (
+	HookEnabled  HookStatus = "enabled"
+	HookDisabled HookStatus = "disabled"
+)
+
+// ContainmentLevel is a position on the ladder, in ladder order.
+type ContainmentLevel string
+
+const (
+	LevelDiscover  ContainmentLevel = "discover"
+	LevelConstrain ContainmentLevel = "constrain"
+	LevelIsolate   ContainmentLevel = "isolate"
+	LevelGraduate  ContainmentLevel = "graduate"
+)
+
+// ProofResult is the outcome of the least-privilege proof.
+type ProofResult string
+
+const (
+	ProofPass ProofResult = "pass"
+	ProofFail ProofResult = "fail"
+)
+
+// ProverResult is the outcome of the prover.
+type ProverResult string
+
+const (
+	ProverUnsat    ProverResult = "unsat"
+	ProverSat      ProverResult = "sat"
+	ProverUnknown  ProverResult = "unknown"
+	ProverDisabled ProverResult = "disabled"
+)
+
+// DriftPEP is where a drift was observed: the six values of trustabl.pep in the collection's
+// section 1. trustabl.pep itself is added by the Stop Everywhere branch, not here.
+type DriftPEP string
+
+const (
+	DriftPepOpenShell   DriftPEP = "openshell"
+	DriftPepStrandsBox  DriftPEP = "strands_box"
+	DriftPepMXC         DriftPEP = "mxc"
+	DriftPepHypershield DriftPEP = "hypershield"
+	DriftPepGateway     DriftPEP = "gateway"
+	DriftPepOPA         DriftPEP = "opa"
+)
+
+var (
+	hookStatuses      = []HookStatus{HookEnabled, HookDisabled}
+	containmentLevels = []ContainmentLevel{LevelDiscover, LevelConstrain, LevelIsolate, LevelGraduate}
+	proofResults      = []ProofResult{ProofPass, ProofFail}
+	proverResults     = []ProverResult{ProverUnsat, ProverSat, ProverUnknown, ProverDisabled}
+	driftPeps         = []DriftPEP{
+		DriftPepOpenShell, DriftPepStrandsBox, DriftPepMXC, DriftPepHypershield,
+		DriftPepGateway, DriftPepOPA,
+	}
+	fleetCorrelationKinds = []string{"file", "host", "class+multi-identity"}
+)
