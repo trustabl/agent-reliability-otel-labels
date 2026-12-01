@@ -7,7 +7,21 @@
  */
 
 export * as keys from "./keys.js";
-export type { BindingSource, BindingType, ErrorClass, ExitReason, SideEffect } from "./keys.js";
+export type {
+  BindingSource,
+  BindingType,
+  BudgetMeter,
+  BudgetResponse,
+  CatalogGrantType,
+  CatalogLaunchResult,
+  CompanyPolicyEnforcement,
+  CompanyPolicyStage,
+  ErrorClass,
+  ExitReason,
+  ObligationStatus,
+  ObligationTrigger,
+  SideEffect,
+} from "./keys.js";
 
 export { CanonicalizationError, canonicalFp, canonicalJson, stripVolatile } from "./canonical.js";
 
@@ -21,3 +35,16 @@ export {
 
 export { type Binding, bindAuthority } from "./authority.js";
 export { Run, markExpectedTools, markHandoff, markRunEnd } from "./run.js";
+
+export {
+  markBudget,
+  markCatalogLaunch,
+  markCompanyPolicy,
+  markObligation,
+  markSpend,
+  type BudgetOptions,
+  type CatalogLaunchOptions,
+  type CompanyPolicyOptions,
+  type ObligationOptions,
+  type SpendOptions,
+} from "./governance.js";
