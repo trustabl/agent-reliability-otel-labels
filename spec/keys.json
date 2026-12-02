@@ -18,7 +18,45 @@
     "trustabl.exit_reason",
     "trustabl.expected_tools",
     "trustabl.retrieval.result_count",
-    "trustabl.progress_marker"
+    "trustabl.progress_marker",
+    "trustabl.identity.delegator_id",
+    "trustabl.identity.snapshot_minted_at",
+    "trustabl.identity.snapshot_hash",
+    "trustabl.identity.binding_kind",
+    "trustabl.identity.child_within_parent",
+    "trustabl.identity.debt_code",
+    "trustabl.identity.ans_binding",
+    "trustabl.identity.mismatch",
+    "trustabl.admit.verdict",
+    "trustabl.admit.expansion_reason",
+    "trustabl.cert.id",
+    "trustabl.cert.policy_hash",
+    "trustabl.session.band",
+    "trustabl.session.obligations_pending",
+    "trustabl.dspm.graph_epoch",
+    "trustabl.dspm.residual_verdict",
+    "trustabl.probe.pattern",
+    "trustabl.payload.type",
+    "trustabl.bind.id",
+    "trustabl.bind.policy_hash",
+    "trustabl.bind.cert_status",
+    "trustabl.bind.budget_band",
+    "trustabl.edge.type",
+    "trustabl.edge.expansion_reason",
+    "trustabl.collab.contract_id",
+    "trustabl.collab.parent_contract_id",
+    "trustabl.message_type",
+    "trustabl.data_class",
+    "trustabl.visibility_scope",
+    "trustabl.task_id",
+    "trustabl.goal_id",
+    "trustabl.subagent",
+    "trustabl.assessment_id",
+    "trustabl.intent.rule_id",
+    "trustabl.intent.rule_source",
+    "trustabl.task_profile",
+    "trustabl.enforcement.strength",
+    "trustabl.extractor.version"
   ],
   "events": {
     "policy_binding": "trustabl.policy.binding"
@@ -36,7 +74,50 @@
     "error_class": ["timeout", "4xx", "5xx", "empty", "schema", "auth"],
     "exit_reason": ["final_answer", "max_steps", "policy_stop", "error"],
     "binding_type": ["sandbox", "content_safety", "tool_grants", "retention", "data_security", "custom"],
-    "binding_source": ["entrypoint", "inherited", "sidecar", "external"]
+    "binding_source": ["entrypoint", "inherited", "sidecar", "external"],
+    "identity_binding_kind": ["okta_user", "entra_agent_id", "ans", "ad", "aws_role"],
+    "identity_debt_code": ["IDENTITY_STALE", "IDENTITY_NEQ_RUNTIME", "CEILING_UNKNOWN"],
+    "admit_verdict": ["allow", "allow_obligations", "deny", "escalate"],
+    "session_band": ["baseline", "elevated"],
+    "dspm_residual_verdict": ["deny", "abstain"],
+    "probe_pattern": ["ceiling_probe", "distributed_probe"],
+    "payload_type": ["handle", "predicate-result", "raw"],
+    "bind_cert_status": ["yes", "no"],
+    "bind_budget_band": ["ok", "warn80", "cap"],
+    "edge_type": ["session", "refused", "shared_store", "spawn"],
+    "rule_source": ["config", "observed", "owner", "baseline", "analyzer"]
+  },
+  "feature_labels_d": {
+    "$comment": "Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound Estate (2.10), Collaboration Contracts (2.18) and Intent Extractors (2.19) of the Trustabl OTEL Labels and Rules Complete Collection, 29 Nov 2026. Names and enum values are the collection's, except the four renamed labels and the one skipped label listed below. The agent is identified by gen_ai.agent.id, not by trustabl.agent_id. No key under not_emitted_here is written by any helper. IDs, hashes, enums, counts and booleans only: no content. None of this is in the attribute spec yet: it needs to be accepted there (named producer, version bump) before it is relied on.",
+    "identity": ["trustabl.identity.delegator_id", "trustabl.identity.snapshot_minted_at", "trustabl.identity.snapshot_hash", "trustabl.identity.binding_kind", "trustabl.identity.child_within_parent", "trustabl.identity.debt_code", "trustabl.identity.ans_binding", "trustabl.identity.mismatch"],
+    "admit": ["trustabl.admit.verdict", "trustabl.admit.expansion_reason", "trustabl.cert.id", "trustabl.cert.policy_hash", "trustabl.session.band", "trustabl.session.obligations_pending", "trustabl.dspm.graph_epoch", "trustabl.dspm.residual_verdict", "trustabl.probe.pattern", "trustabl.payload.type"],
+    "bound_estate": ["trustabl.bind.id", "trustabl.bind.policy_hash", "trustabl.bind.cert_status", "trustabl.bind.budget_band", "trustabl.edge.type", "trustabl.edge.expansion_reason"],
+    "collaboration": ["trustabl.collab.contract_id", "trustabl.collab.parent_contract_id", "trustabl.message_type", "trustabl.data_class", "trustabl.visibility_scope", "trustabl.task_id", "trustabl.goal_id", "trustabl.subagent", "trustabl.assessment_id"],
+    "intent": ["trustabl.intent.rule_id", "trustabl.intent.rule_source", "trustabl.task_profile", "trustabl.enforcement.strength", "trustabl.extractor.version"],
+    "value_formats": {
+      "id": "[A-Za-z0-9][A-Za-z0-9_.:/-]{0,63}",
+      "sha256": "64 lowercase hex characters",
+      "timestamp": "integer Unix epoch seconds >= 0 (the collection says only 'timestamp'; applies to trustabl.identity.snapshot_minted_at and trustabl.dspm.graph_epoch)",
+      "flag": "boolean; only true is accepted (the collection's example is 'true'; absence means false). Applies to trustabl.identity.ans_binding, trustabl.identity.mismatch and trustabl.subagent",
+      "count": "integer >= 0 (trustabl.session.obligations_pending, trustabl.enforcement.strength)",
+      "token": "an id token; open sets: trustabl.admit.expansion_reason, trustabl.edge.expansion_reason (joint_capability_...), trustabl.message_type (WorkPacket, TaskAssign, Settle are examples), trustabl.data_class, trustabl.visibility_scope",
+      "trustabl.task_profile": "[A-Za-z0-9][A-Za-z0-9_.:/@+-]{0,63}, e.g. repo-work@2",
+      "trustabl.extractor.version": "1 to 64 characters: a name token, then optionally one space and a version token, e.g. 'config-parser 0.3.1'"
+    },
+    "renamed": {
+      "trustabl.contract_id": {"used": "trustabl.collab.contract_id", "reason": "trustabl.contract_id keeps the spec's meaning (the deployment's compiled contract, a resource attribute listed under not_emitted_here). The collaboration contract id (cc_...) gets its own namespace."},
+      "trustabl.parent_contract_id": {"used": "trustabl.collab.parent_contract_id", "reason": "It names the parent of the collaboration contract trustabl.collab.contract_id, not of the deployment contract, so it sits in the same namespace."},
+      "trustabl.rule.id": {"used": "trustabl.intent.rule_id", "reason": "The collection's rule.id is the rule that decided, written by the PEP at decision time (r-017). The spec's trustabl.constraint.id is the compiler's compiled-constraint id and is not_emitted_here; a PEP writing it would be a second producer for one key, and a rule is not a constraint (one rule can compile to many). So the meaning differs: a new key in the Intent Extractors namespace."},
+      "trustabl.rule.source": {"used": "trustabl.intent.rule_source", "reason": "It qualifies trustabl.intent.rule_id (where the deciding rule came from), so it sits in the same namespace."}
+    },
+    "skipped": {
+      "trustabl.contract.hash": "Would be trustabl.contract_hash (underscore), which is listed under not_emitted_here: the deployment sets it via OTEL_RESOURCE_ATTRIBUTES. A helper that wrote it would be a second producer. Rules may read it; no helper writes it."
+    },
+    "not_added": {
+      "trustabl.bind.method": "reserved for the collector and runtime binder (not_emitted_here); read, not written. No other producer of trustabl.bind.* exists in this batch, so no extra namespace was needed.",
+      "trustabl.agent_id": "the collection's section 1 cross-cutting row; the agent is gen_ai.agent.id."
+    },
+    "dependencies": {}
   },
   "fingerprint": {
     "algorithm": "sha256",

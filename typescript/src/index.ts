@@ -7,7 +7,24 @@
  */
 
 export * as keys from "./keys.js";
-export type { BindingSource, BindingType, ErrorClass, ExitReason, SideEffect } from "./keys.js";
+export type {
+  AdmitVerdict,
+  BindBudgetBand,
+  BindCertStatus,
+  BindingSource,
+  BindingType,
+  DspmResidualVerdict,
+  EdgeType,
+  ErrorClass,
+  ExitReason,
+  IdentityBindingKind,
+  IdentityDebtCode,
+  PayloadType,
+  ProbePattern,
+  RuleSource,
+  SessionBand,
+  SideEffect,
+} from "./keys.js";
 
 export { CanonicalizationError, canonicalFp, canonicalJson, stripVolatile } from "./canonical.js";
 
@@ -21,3 +38,18 @@ export {
 
 export { type Binding, bindAuthority } from "./authority.js";
 export { Run, markExpectedTools, markHandoff, markRunEnd } from "./run.js";
+
+export {
+  markAdmission,
+  markBoundEstate,
+  markCollaboration,
+  markEdge,
+  markIdentity,
+  markIntent,
+  type AdmissionOptions,
+  type BoundEstateOptions,
+  type CollaborationOptions,
+  type EdgeOptions,
+  type IdentityOptions,
+  type IntentOptions,
+} from "./estate.js";
