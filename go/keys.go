@@ -31,6 +31,35 @@ const (
 	KeyProgressMarker = "trustabl.progress_marker"
 )
 
+// Stop Everywhere. Names from section 2.7 of the Trustabl OTEL Labels and
+// Rules Complete Collection unless marked PROPOSED. The stopped agent is
+// identified by gen_ai.agent.id, not by a trustabl.* key.
+const (
+	// KeyStopCommandID is on the command span: the id of the stop command.
+	KeyStopCommandID = "trustabl.stop.command_id"
+	// KeyStopScope is on the command span: how wide the stop was (StopScope).
+	KeyStopScope = "trustabl.stop.scope"
+	// KeyStopPepStatus is on a per-PEP span: the fan-out result (StopPepStatus).
+	KeyStopPepStatus = "trustabl.stop.pep_status"
+	// KeyStopReversible is on the command span: the stop can be undone (bool).
+	KeyStopReversible = "trustabl.stop.reversible"
+	// KeyPep says which enforcement point acted (PEP). Cross-cutting in the
+	// collection.
+	KeyPep = "trustabl.pep"
+	// KeyStopPepReason is PROPOSED. On a per-PEP span: why a PEP is pending or
+	// failed (StopPepReason).
+	KeyStopPepReason = "trustabl.stop.pep_reason"
+	// KeyStopDurationS is PROPOSED. Seconds, decimal. On a per-PEP span: that
+	// PEP's time to stop. On the command span (no trustabl.pep): the overall
+	// time to stop.
+	KeyStopDurationS = "trustabl.stop.duration_s"
+	// KeyStopResidualActivity is PROPOSED. The agent acted after a confirmed
+	// stop (bool true).
+	KeyStopResidualActivity = "trustabl.stop.residual_activity"
+	// KeyStopResumed is PROPOSED. The stop was resumed (bool true).
+	KeyStopResumed = "trustabl.stop.resumed"
+)
+
 // Emitted as one EVENT per policy. Parallel-array projections were rejected:
 // correlating by index silently mispairs an id with the wrong hash when an
 // array is truncated, and this output is signed.
@@ -108,4 +137,61 @@ var (
 	exitReasons    = []ExitReason{FinalAnswer, MaxSteps, PolicyStop, Error}
 	bindingTypes   = []BindingType{Sandbox, ContentSafety, ToolGrants, Retention, DataSecurity, Custom}
 	bindingSources = []BindingSource{Entrypoint, Inherited, Sidecar, External}
+)
+
+// StopScope says how wide a stop command was.
+type StopScope string
+
+const (
+	ScopeInstance StopScope = "instance"
+	ScopeClass    StopScope = "class"
+	ScopeOwner    StopScope = "owner"
+)
+
+// StopPepStatus is one enforcement point's result for a stop command.
+type StopPepStatus string
+
+const (
+	StopAcked   StopPepStatus = "acked"
+	StopFailed  StopPepStatus = "failed"
+	StopPending StopPepStatus = "pending"
+)
+
+// PEP names an enforcement point. The first six are the collection's. Hooks,
+// AGT, Okta, Entra, AD and ANS are PROPOSED: the Stop Everywhere brief names
+// those enforcement points and the collection's list does not.
+type PEP string
+
+const (
+	PepOpenShell   PEP = "openshell"
+	PepStrandsBox  PEP = "strands_box"
+	PepMXC         PEP = "mxc"
+	PepHypershield PEP = "hypershield"
+	PepGateway     PEP = "gateway"
+	PepOPA         PEP = "opa"
+	PepHooks       PEP = "hooks"
+	PepAGT         PEP = "agt"
+	PepOkta        PEP = "okta"
+	PepEntra       PEP = "entra"
+	PepAD          PEP = "ad"
+	PepANS         PEP = "ans"
+)
+
+// StopPepReason is PROPOSED: why a PEP is pending or failed.
+type StopPepReason string
+
+const (
+	ReasonOffline         StopPepReason = "offline"
+	ReasonAlreadyDisabled StopPepReason = "already_disabled"
+	ReasonError           StopPepReason = "error"
+)
+
+var (
+	stopScopes      = []StopScope{ScopeInstance, ScopeClass, ScopeOwner}
+	stopPepStatuses = []StopPepStatus{StopAcked, StopFailed, StopPending}
+	peps            = []PEP{
+		PepOpenShell, PepStrandsBox, PepMXC, PepHypershield, PepGateway, PepOPA,
+		PepHooks, PepAGT, PepOkta, PepEntra, PepAD, PepANS,
+	}
+	stopPepReasons = []StopPepReason{ReasonOffline, ReasonAlreadyDisabled, ReasonError}
 )

@@ -18,7 +18,16 @@
     "trustabl.exit_reason",
     "trustabl.expected_tools",
     "trustabl.retrieval.result_count",
-    "trustabl.progress_marker"
+    "trustabl.progress_marker",
+    "trustabl.stop.command_id",
+    "trustabl.stop.scope",
+    "trustabl.stop.pep_status",
+    "trustabl.stop.reversible",
+    "trustabl.pep",
+    "trustabl.stop.pep_reason",
+    "trustabl.stop.duration_s",
+    "trustabl.stop.residual_activity",
+    "trustabl.stop.resumed"
   ],
   "events": {
     "policy_binding": "trustabl.policy.binding"
@@ -36,7 +45,35 @@
     "error_class": ["timeout", "4xx", "5xx", "empty", "schema", "auth"],
     "exit_reason": ["final_answer", "max_steps", "policy_stop", "error"],
     "binding_type": ["sandbox", "content_safety", "tool_grants", "retention", "data_security", "custom"],
-    "binding_source": ["entrypoint", "inherited", "sidecar", "external"]
+    "binding_source": ["entrypoint", "inherited", "sidecar", "external"],
+    "stop_scope": ["instance", "class", "owner"],
+    "stop_pep_status": ["acked", "failed", "pending"],
+    "pep": ["openshell", "strands_box", "mxc", "hypershield", "gateway", "opa", "hooks", "agt", "okta", "entra", "ad", "ans"],
+    "stop_pep_reason": ["offline", "already_disabled", "error"]
+  },
+  "stop_everywhere": {
+    "$comment": "Stop Everywhere pilot. Names and values marked 'collection' are taken verbatim from section 2.7 (and the trustabl.pep row of section 1) of the Trustabl OTEL Labels and Rules Complete Collection, 29 Nov 2026. Everything under 'proposed' is NOT in that collection and needs to be accepted into the attribute spec before it ships; none of it is a settled name. The stopped agent is identified by gen_ai.agent.id, not by a trustabl.* key. IDs and enums only: no content.",
+    "collection": {
+      "attributes": ["trustabl.stop.command_id", "trustabl.stop.scope", "trustabl.stop.pep_status", "trustabl.stop.reversible", "trustabl.pep"],
+      "enums": ["stop_scope", "stop_pep_status"],
+      "pep_values": ["openshell", "strands_box", "mxc", "hypershield", "gateway", "opa"]
+    },
+    "proposed": {
+      "attributes": {
+        "trustabl.stop.pep_reason": "why a PEP is pending or failed: offline | already_disabled | error. Folds the brief's pending_offline and hook_already_disabled into one value-bearing key.",
+        "trustabl.stop.duration_s": "seconds, decimal. Time to stop: on a per-PEP span (trustabl.pep set) it is that PEP's time; on the command span (no trustabl.pep) it is the overall time. The spec has no duration convention, so seconds as a decimal.",
+        "trustabl.stop.residual_activity": "boolean true. The brief's residual_activity: the agent acted after a confirmed stop.",
+        "trustabl.stop.resumed": "boolean true. The stop was resumed (reversed); activity after it is no longer residual."
+      },
+      "pep_values": {
+        "hooks": "brief: Trustabl hooks (Claude Code, Cursor, Codex)",
+        "agt": "brief: AGT / ACS in-process policy",
+        "okta": "brief: Okta agent identity",
+        "entra": "brief: Entra agent identity / service principal",
+        "ad": "brief: Active Directory account or group (matches identity.binding_kind value 'ad')",
+        "ans": "brief: ANS peer allow-list"
+      }
+    }
   },
   "fingerprint": {
     "algorithm": "sha256",
