@@ -22,7 +22,7 @@ type Reasoning struct {
 	Text string
 	// Mode says how the agent reasons. "" means not known: the key is then
 	// omitted, which says so.
-	Mode CoTMode
+	Mode CotMode
 	// ReasoningTokens fills gen_ai.usage.reasoning.output_tokens only when the
 	// instrumentor left it empty. That key is OTel's, and when it is already on
 	// the span it decides trustabl.cot.present without being passed here. A
@@ -67,24 +67,24 @@ func MarkReasoning(span trace.Span, r Reasoning) error {
 
 	// Evidence already on the span stands: usage often arrives after the text, and
 	// a zero count must not leave present=false beside a fingerprint.
-	earlier, stated, _ := existing(span, KeyCoTPresent)
+	earlier, stated, _ := existing(span, KeyCotPresent)
 	attrs := make([]attribute.KeyValue, 0, 4)
 	evidence := r.Text != "" || positive || (stated && earlier.Type() == attribute.BOOL && earlier.AsBool())
 	switch {
 	case evidence:
-		attrs = append(attrs, attribute.Bool(KeyCoTPresent, true))
+		attrs = append(attrs, attribute.Bool(KeyCotPresent, true))
 	case r.Mode == ModeNone || counted:
-		attrs = append(attrs, attribute.Bool(KeyCoTPresent, false))
+		attrs = append(attrs, attribute.Bool(KeyCotPresent, false))
 	}
 	if r.Text != "" {
 		if fp, ok := fingerprint(r.Text); ok {
-			attrs = append(attrs, attribute.String(KeyCoTTextFP, fp))
+			attrs = append(attrs, attribute.String(KeyCotTextFP, fp))
 		}
 	}
 	// A declared "none" the evidence refutes is dropped: present=true beside
 	// mode=none would be a span arguing with itself.
 	if r.Mode != "" && !(r.Mode == ModeNone && evidence) {
-		attrs = append(attrs, attribute.String(KeyCoTMode, string(r.Mode)))
+		attrs = append(attrs, attribute.String(KeyCotMode, string(r.Mode)))
 	}
 	// Their key, their value. We fill it only when the instrumentor left it
 	// empty, and never when we cannot tell.

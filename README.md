@@ -2,7 +2,7 @@
 
 Process-metadata labels for OpenTelemetry agent spans.
 
-This library adds about a dozen attributes and one event type to spans that your
+This library adds about 140 attributes and one event type to spans that your
 agent **already emits**. It answers questions a trace cannot otherwise answer:
 was this the same call as before, was this a retry, does this tool destroy
 something, and which signed policies were actually in force.
@@ -146,6 +146,56 @@ _ = otellabels.MarkRunEnd(root, otellabels.FinalAnswer)
 root.End()
 ```
 
+### Identity, Admitter, Bound Estate, Collaboration, Intent (batch D)
+
+Labels for five control-plane features, emitted by the control plane or a PEP on spans it already
+creates. Names and enum values are those of sections 2.2, 2.8, 2.10, 2.18 and 2.19 of the Trustabl
+OTEL Labels and Rules Complete Collection (29 Nov 2026), with four renames and one omission:
+
+- the collaboration contract id is `trustabl.collab.contract_id` (the collection's
+  `trustabl.contract_id` is the deployment's compiled contract, a resource attribute);
+- the deciding rule is `trustabl.intent.rule_id` (the collection's `trustabl.rule.id`; the spec's
+  `trustabl.constraint.id` is the compiler's, a different thing);
+- the delegation parent is `trustabl.collab.parent_contract_id` (the collection's
+  `trustabl.parent_contract_id`) and the rule provenance is `trustabl.intent.rule_source` (the
+  collection's `trustabl.rule.source`), so they sit with the two ids above;
+- the contract hash is not written at all: `trustabl.contract_hash` is set by the deployment.
+
+`trustabl.bind.method`, `trustabl.verdict`, `trustabl.agent.id` and the other keys the spec lists
+under `not_emitted_here` are never written. The agent is `gen_ai.agent.id`. Timestamps are integer
+Unix epoch seconds; flags accept only `true`. Ids, hashes, enums, counts and booleans only. A label
+you do not pass is not written; zero and `false` are real answers where the label allows them.
+
+```python
+mark_identity(span, binding_kind="okta_user", debt_code="IDENTITY_STALE", agent_id="agent-7")
+mark_admission(span, verdict="deny", expansion_reason="joint_capability_crm_to_email")
+mark_bound_estate(span, bind_id="bnd_01", cert_status="no", budget_band="warn80")
+mark_edge(span, edge_type="refused", expansion_reason="joint_capability_crm_to_email")
+mark_collaboration(span, collab_contract_id="cc_01", message_type="WorkPacket", subagent=True)
+mark_intent(span, rule_id="r-017", rule_source="observed", task_profile="repo-work@2")
+```
+
+```typescript
+markIdentity(span, { bindingKind: "okta_user", debtCode: "IDENTITY_STALE", agentId: "agent-7" });
+markAdmission(span, { verdict: "deny", expansionReason: "joint_capability_crm_to_email" });
+markBoundEstate(span, { bindId: "bnd_01", certStatus: "no", budgetBand: "warn80" });
+markEdge(span, { edgeType: "refused", expansionReason: "joint_capability_crm_to_email" });
+markCollaboration(span, { collabContractId: "cc_01", messageType: "WorkPacket", subagent: true });
+markIntent(span, { ruleId: "r-017", ruleSource: "observed", taskProfile: "repo-work@2" });
+```
+
+```go
+epoch, n := int64(1764374400), int64(0)
+_ = otellabels.MarkIdentity(span, otellabels.Identity{BindingKind: otellabels.BindingKindOktaUser,
+	DebtCode: otellabels.DebtIdentityStale, SnapshotMintedAt: &epoch})
+_ = otellabels.MarkAdmission(span, otellabels.Admission{Verdict: otellabels.AdmitDeny,
+	ExpansionReason: "joint_capability_crm_to_email", ObligationsPending: &n})
+_ = otellabels.MarkBoundEstate(span, otellabels.BoundEstate{BindID: "bnd_01", CertStatus: otellabels.CertNo})
+_ = otellabels.MarkEdge(span, otellabels.Edge{Type: otellabels.EdgeRefused})
+_ = otellabels.MarkCollaboration(span, otellabels.Collaboration{CollabContractID: "cc_01", Subagent: true})
+_ = otellabels.MarkIntent(span, otellabels.Intent{RuleID: "r-017", RuleSource: otellabels.SourceObserved})
+```
+
 ## Label a model call's reasoning
 
 If your model reasons, label the span of the model call with the same care:
@@ -195,6 +245,135 @@ caused the answer.
 | `trustabl.tool.attempt` | tool calls | Is it retrying? |
 | `trustabl.handoff_id` | child agent span | Which agent delegated to which? |
 | `trustabl.exit_reason` | root, before it ends | How did the run end? |
+| `trustabl.expected_tools` | root | Which tools was this run expected to use? Names only; omitted when none declared. |
+| `trustabl.retrieval.result_count` | retrieval spans | How many results did the lookup return? Zero is written. |
+| `trustabl.progress_marker` | tool calls | Did the task state change since the last step? A fingerprint of the state, never the state. |
+| `trustabl.identity.delegator_id` | a span | Who is the agent acting for? An id. |
+| `trustabl.identity.snapshot_minted_at` | a span | When was the DelegationRecord minted? Integer Unix epoch seconds. |
+| `trustabl.identity.snapshot_hash` | a span | sha256 of the signed snapshot (signed matches claimed check). |
+| `trustabl.identity.binding_kind` | a span | `okta_user`, `entra_agent_id`, `ans`, `ad` or `aws_role`: which source supplied the ceiling. |
+| `trustabl.identity.child_within_parent` | a span | Is the child inside its parent's ceiling? `false` is written. |
+| `trustabl.identity.debt_code` | a span | `IDENTITY_STALE`, `IDENTITY_NEQ_RUNTIME` or `CEILING_UNKNOWN`: the promotion gate. |
+| `trustabl.identity.ans_binding` | a span | ANS accepted as the binding. A flag: only `true` is written. |
+| `trustabl.identity.mismatch` | a span | Runtime claim differs from the signed snapshot. A flag: only `true` is written. |
+| `trustabl.admit.verdict` | a span | `allow`, `allow_obligations`, `deny` or `escalate`: the Admitter's outcome. |
+| `trustabl.admit.expansion_reason` | a span | Which emergent path was refused, such as `joint_capability_crm_to_email`. |
+| `trustabl.cert.id` | a span | The leaf certificate. An id. |
+| `trustabl.cert.policy_hash` | a span | sha256 of the policy the certificate is bound to. |
+| `trustabl.session.band` | a span | `baseline` or `elevated`: the risk band. |
+| `trustabl.session.obligations_pending` | a span | Unsatisfied duties, an integer. Zero is written. |
+| `trustabl.dspm.graph_epoch` | a span | The DSPM epoch pin, integer Unix epoch seconds. |
+| `trustabl.dspm.residual_verdict` | a PEP span | `deny` or `abstain`: a sensor tightened a grant. |
+| `trustabl.probe.pattern` | a span | `ceiling_probe` or `distributed_probe`: the anti-oracle signal. |
+| `trustabl.payload.type` | a PEP span | `handle`, `predicate-result` or `raw`: data-minimization enforcement. |
+| `trustabl.bind.id` | estate span | The Bound Estate primary key. An id. |
+| `trustabl.bind.policy_hash` | estate span | sha256 of the accepted pack. |
+| `trustabl.bind.cert_status` | estate span | `yes` or `no`: can the estate have sessions? |
+| `trustabl.bind.budget_band` | estate span | `ok`, `warn80` or `cap`: the partner-safe band. |
+| `trustabl.edge.type` | edge span | `session`, `refused`, `shared_store` or `spawn`. |
+| `trustabl.edge.expansion_reason` | edge span | Why an edge was refused. |
+| `trustabl.collab.contract_id` | a span | The collaboration contract (`cc_...`). The collection calls it `trustabl.contract_id`; that key is the deployment's contract and is not written here. |
+| `trustabl.collab.parent_contract_id` | a span | The delegation parent contract. |
+| `trustabl.message_type` | a span | The protocol message, a token such as `WorkPacket`, `TaskAssign` or `Settle`. |
+| `trustabl.data_class` | a span | The enforced data class, a token such as `insight`. |
+| `trustabl.visibility_scope` | a span | The result filter, a token such as `proposer_full`. |
+| `trustabl.task_id` | a span | The action item. An id. |
+| `trustabl.goal_id` | a span | The initiator's objective. An id. |
+| `trustabl.subagent` | a span | Spawned under a parent. A flag: only `true` is written. |
+| `trustabl.assessment_id` | a span | The post-completion review. An id. |
+| `trustabl.intent.rule_id` | a PEP span | The deciding rule, such as `r-017`. The collection calls it `trustabl.rule.id`; the spec's `trustabl.constraint.id` is the compiler's. |
+| `trustabl.intent.rule_source` | a PEP span | `config`, `observed`, `owner`, `baseline` or `analyzer`: the rule's provenance. |
+| `trustabl.task_profile` | a span | The narrowing profile, such as `repo-work@2`. |
+| `trustabl.enforcement.strength` | a PEP span | Sandbox versus in-place enforcement, an integer >= 0. |
+| `trustabl.extractor.version` | a span | The extractor and its version, such as `config-parser 0.3.1`. |
+| `trustabl.cot.present` | a span | Was a chain of thought emitted? |
+| `trustabl.cot.faithfulness_score` | a span | Behavioral faithfulness, 0 to 1. Zero is written. |
+| `trustabl.cot.causal_load_bearing_pct` | a span | White-box measurement of how much the answer depends on the CoT, 0 to 100. |
+| `trustabl.cot.early_answer` | a span | Was the answer settled before the reasoning ended? |
+| `trustabl.cot.verifier_result` | a span | `pass` or `fail`: the probe or symbolic verifier. |
+| `trustabl.ebte.finding_id` | a span | Which qualitative finding? An id. |
+| `trustabl.composition_risk.annotation` | a span | An emergent-risk tag, lower snake case, such as `authority_leakage`. |
+| `trustabl.twin.run_id` | a span | Which Digital Twin execution? An id. |
+| `trustabl.twin.expansion_count` | a span | Unauthorized joints the twin found. Zero is written. |
+| `trustabl.twin.utility_delta_pct` | a span | Task-success change in percent; negative when it fell. |
+| `trustabl.rsi.iteration` | a span | The RSI loop count. |
+| `trustabl.rsi.accepted` | a span | Clean bill of health? |
+| `trustabl.template.id` | a span | Which Parameterized Template? An id. |
+| `trustabl.template.version` | a span | Which version at bind? An id. |
+| `trustabl.specialization.hash` | a span | sha256 of the canonical specialization bundle. |
+| `trustabl.specialization.build_time` | a span | `true` pinned at build, `false` pinned at launch. |
+| `trustabl.exception.clause_id` | a span | Which explicit exception clause applied? An id. |
+| `trustabl.data.detected_entity` | a span | A standard entity class (`US_SSN`), or `custom:` and a 16-hex fingerprint of a customer-defined entity name. Never the name, never the value. |
+| `trustabl.data.action` | a span | `mask`, `redact`, `block` or `route_local`. |
+| `trustabl.data.routing_target` | a span | `local_model` or `public`: where the model call went. |
+| `trustabl.data.confidence` | a span | Detection confidence, 0 to 1. |
+| `trustabl.data.source` | a span | `presidio`, `purview` or `schema`: where the label came from. |
+| `trustabl.attestation.jti` | a span | Revocation id of a cross-org attestation. An id. |
+| `trustabl.attestation.constraints_hash` | a span | sha256 of the disclosed bounds. |
+| `trustabl.handoff.mode` | a span | The boundary stop, lower snake case, such as `threshold`. Not `trustabl.handoff_id`. |
+| `trustabl.good_citizen.policy_hash` | a span | sha256 of the pinned provider terms. |
+| `trustabl.confirmation.hitl` | a span | Did the private-key step require a human in the loop? |
+| `trustabl.company_policy.version` | a span | Which Company Policy version was live? An id. |
+| `trustabl.company_policy.hash` | a span | sha256 of the live policy, for drift detection. |
+| `trustabl.company_policy.rule_id` | a span | Which policy rule fired? An id. |
+| `trustabl.company_policy.enforcement` | a span | `block`, `warn` or `off`: hard or soft. |
+| `trustabl.company_policy.stage` | a span | `development` or `production`. |
+| `trustabl.company_policy.grace_remaining_days` | a span | Days of grace the agent has left. Zero is written. |
+| `trustabl.company_policy.waiver_id` | a span | Which waiver is active? An id. |
+| `trustabl.company_policy.security_rule` | a span | Is the rule a security rule (an urgent-remediation candidate)? |
+| `trustabl.budget.pack_id` | a span | Which budget template is bound? An id. |
+| `trustabl.budget.meter` | a span | `money`, `tokens`, `tool_calls` or `fan_out`: the closest ceiling family. |
+| `trustabl.budget.remaining_pct` | a span | How much of the closest cap is left, 0 to 100. |
+| `trustabl.budget.response` | a span | `alert`, `degrade`, `pause_hitl` or `stop`: the template's decision. |
+| `trustabl.spend.reservation_id` | a span | Which reservation owns this spend? An ownership-token id. |
+| `trustabl.spend.function_tag` | a span | Spend category, a short tag. |
+| `trustabl.spend.wallet_delta` | a span | A partial top-up, a number. |
+| `trustabl.spend.hitl_required` | a span | Is review required before the transaction? |
+| `trustabl.spend.slush_allocated` | a span | The principal's daily authority, a number. |
+| `trustabl.spend.residual_returned` | a span | The residual swept back, a number. |
+| `trustabl.catalog.entry_id` | launch span | Which approved catalog binding was launched? An id. |
+| `trustabl.catalog.pinned_version` | launch span | Which version actually ran? An id. |
+| `trustabl.catalog.grant_type` | launch span | `role`, `personal` or `all_employees`: why it was visible. |
+| `trustabl.catalog.launch_result` | launch span | `chat_ready` or `failed`. |
+| `trustabl.catalog.break_glass` | launch span | Was an emergency grant used? |
+| `trustabl.catalog.chief_of_staff` | launch span | Was the launch mediated? |
+| `trustabl.obligation.id` | a span | Which duty instance? An id. |
+| `trustabl.obligation.status` | a span | `pending`, `fulfilled` or `timed_out`. |
+| `trustabl.obligation.trigger` | a span | `policy_verdict`, `otel_rule` or `ceiling_hit`: what created it. |
+| `trustabl.obligation.blocking` | a span | Is it gating right now? |
+| `trustabl.obligation.evidence_hash` | a span | sha256 proof of discharge; only on `fulfilled`. |
+
+| `trustabl.hook.status` | endpoint spans | `enabled` or `disabled`: are the Level-1 hooks on? |
+| `trustabl.containment_level` | control-plane spans | `discover`, `constrain`, `isolate` or `graduate`: where on the ladder? |
+| `trustabl.policy.ceiling_hit` | endpoint / PEP spans | Did the agent try to exceed its ceiling? |
+| `trustabl.unsandboxed_run` | endpoint spans | Did the agent run outside any sandbox? |
+| `trustabl.bridge_access` | endpoint spans | Was the Level-3 local file bridge used? |
+| `trustabl.goal_blocked` | endpoint / control-plane spans | Could a constrained agent not reach a goal it could when only discovered? |
+| `trustabl.sandbox.proof_result` | control-plane spans | `pass` or `fail`: the least-privilege proof. |
+| `trustabl.sandbox.prover_result` | control-plane spans | `unsat`, `sat`, `unknown` or `disabled`: the prover. |
+| `trustabl.sandbox.ceiling_hit` | PEP spans | Did an identity or contract ceiling block something? |
+| `trustabl.sandbox.tightener_proposed` | control-plane spans | Was a narrower policy offered? |
+| `trustabl.sandbox.schema_version` | control-plane spans | Which OpenShell / Strands / MXC schema version? A version token. |
+| `trustabl.sandbox.tip_hash` | control-plane / PEP spans | sha256 of the compiled policy's Merkle-DAG tip. |
+| `trustabl.sandbox.loaded_hash` | PEP spans | sha256 of the policy actually loaded. Differs from the tip: drift. |
+| `trustabl.drift.detected` | control-plane / PEP spans | Did the runtime diverge from its contract? |
+| `trustabl.drift.pep` | PEP spans | Where was the drift seen: `openshell`, `strands_box`, `mxc`, `hypershield`, `gateway` or `opa`? |
+| `trustabl.drift.goal` | control-plane spans | Goal drift, which is not contract drift. |
+| `trustabl.drift.ceiling_narrowed` | control-plane spans | Did an identity ceiling tighten the contract? |
+| `trustabl.fleet.incident_id` | control-plane spans | Which correlated incident? An id. |
+| `trustabl.fleet.top_correlation` | control-plane spans | `file:<ref>`, `host:<ref>` or `class+multi-identity`: the top root-cause key. `<ref>` is an id or hash, never a path or host name. |
+| `trustabl.fleet.correlation_rank` | control-plane spans | Rank among several correlations (1 is the top). |
+| `trustabl.fleet.also_exposed` | control-plane spans | How many other agents touched the same artifact? Zero is written. |
+| `trustabl.fleet.blacklist_active` | control-plane spans | Is a temporary root-cause deny in force? |
+| `trustabl.stop.command_id` | stop command span | Which stop command is this? An id. |
+| `trustabl.stop.scope` | stop command span | `instance`, `class` or `owner`: how wide was the stop? |
+| `trustabl.stop.pep_status` | per-PEP span | `acked`, `failed` or `pending`: did that enforcement point stop? |
+| `trustabl.stop.reversible` | stop command span | Can the stop be undone? |
+| `trustabl.pep` | per-PEP span | Which enforcement point acted? |
+| `trustabl.stop.pep_reason` *(proposed)* | per-PEP span | Why is a PEP `pending` or `failed`: `offline`, `already_disabled` or `error`? |
+| `trustabl.stop.duration_s` *(proposed)* | per-PEP span, or the command span for the overall time | Seconds, decimal. How long did the stop take? |
+| `trustabl.stop.residual_activity` *(proposed)* | a span | Did the agent act after a confirmed stop? |
+| `trustabl.stop.resumed` *(proposed)* | resume span | Was the stop reversed? |
 | `trustabl.policy.binding` (event) | agent / sandbox root | Which signed policies were loaded? |
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
@@ -202,6 +381,172 @@ caused the answer.
 
 One event per policy. Never a flattened hash, never parallel arrays: a single
 combined hash reports a content policy as present when only the sandbox loaded.
+
+### CoT Evidence, Digital Twin, Parameterized Templates, Data-Aware Policy, Handshake (batch C)
+
+Labels for five control-plane and PEP features. Every name and enum value is the one in sections
+2.12 to 2.15 and 2.17 of the Trustabl OTEL Labels and Rules Complete Collection (29 Nov 2026);
+none is proposed or renamed. The agent is `gen_ai.agent.id`. Ids, hashes, enums, numbers and
+booleans only: no chain-of-thought text, no detected values, no policy text. An id is 1 to 64
+characters with no whitespace; a hash is a lowercase sha256 hex digest; `trustabl.data.detected_entity`
+is a standard entity class (`US_SSN`), or `custom:` and a 16-hex fingerprint of a customer-defined
+entity name, never the name itself and never the value found: pass the name as `custom_entity` /
+`customEntity` / `CustomEntity` and the helper hashes it (same fingerprint style as the tool
+labels, so the same name gives the same value in every binding; the collection's
+`custom:Project-Phoenix` becomes `custom:686ec63de4bdd4c1`). A `custom:` string passed as the
+standard class is refused. `trustabl.composition_risk.annotation` and `trustabl.handoff.mode` are lower snake case tags
+(the collection gives one example of each and no closed list). A label you do not pass is not
+written; zero and `false` are real answers and are written. None of these keys is in the spec's
+`not_emitted_here` list, and no helper writes `trustabl.agent_id`.
+
+```python
+mark_cot_evidence(span, present=True, faithfulness_score=0.42, causal_load_bearing_pct=18,
+                  verifier_result="fail", agent_id="agent-7")
+mark_digital_twin(span, run_id="twin_01", expansion_count=3, utility_delta_pct=-7,
+                  rsi_iteration=4, rsi_accepted=False)
+mark_template_binding(span, template_id="tpl_01", version="v3", build_time=True)
+mark_data_policy(span, detected_entity="US_SSN", action="mask", routing_target="local_model",
+                 confidence=0.91, source="presidio")
+mark_data_policy(span, custom_entity="Project-Phoenix", action="block")  # writes custom:<hash>
+mark_attestation(span, jti="jti_01", handoff_mode="threshold", confirmation_hitl=True)
+```
+
+```typescript
+markCotEvidence(span, { present: true, faithfulnessScore: 0.42, causalLoadBearingPct: 18,
+                        verifierResult: "fail", agentId: "agent-7" });
+markDigitalTwin(span, { runId: "twin_01", expansionCount: 3, utilityDeltaPct: -7,
+                        rsiIteration: 4, rsiAccepted: false });
+markTemplateBinding(span, { templateId: "tpl_01", version: "v3", buildTime: true });
+markDataPolicy(span, { detectedEntity: "US_SSN", action: "mask", routingTarget: "local_model",
+                       confidence: 0.91, source: "presidio" });
+markAttestation(span, { jti: "jti_01", handoffMode: "threshold", confirmationHitl: true });
+```
+
+```go
+present, score, count, hitl := true, 0.42, 3, true
+_ = otellabels.MarkCotEvidence(span, otellabels.CotEvidence{Present: &present,
+	FaithfulnessScore: &score, VerifierResult: otellabels.CotVerifierFail})
+_ = otellabels.MarkDigitalTwin(span, otellabels.DigitalTwin{RunID: "twin_01", ExpansionCount: &count})
+_ = otellabels.MarkTemplateBinding(span, otellabels.TemplateBinding{TemplateID: "tpl_01", Version: "v3"})
+_ = otellabels.MarkDataPolicy(span, otellabels.DataPolicy{DetectedEntity: "US_SSN",
+	Action: otellabels.DataActionMask, RoutingTarget: otellabels.RouteLocalModel})
+_ = otellabels.MarkAttestation(span, otellabels.Attestation{JTI: "jti_01",
+	HandoffMode: "threshold", ConfirmationHitl: &hitl})
+```
+
+### Company Policy, Budget, Spending, Catalog, Obligations (batch B)
+
+Labels for four control-plane features, emitted by the Console or control plane on spans it
+already creates. Every name and enum value is the one in sections 2.3, 2.9, 2.11 and 2.16 of the
+Trustabl OTEL Labels and Rules Complete Collection (29 Nov 2026); none is proposed. The agent is
+`gen_ai.agent.id`. Ids, hashes, enums, numbers and booleans only: no policy text, no content. An
+id is 1 to 64 characters with no whitespace; a hash is a lowercase sha256 hex digest. Amounts are
+plain numbers (the collection names no currency). A label you do not pass is not written; zero and
+`false` are real answers and are written.
+
+```python
+mark_company_policy(span, version="v12", enforcement="block", stage="production",
+                    grace_remaining_days=14, security_rule=True, agent_id="agent-7")
+mark_budget(span, pack_id="customer-facing-v3", meter="money", remaining_pct=18,
+            response="alert", agent_id="agent-7")
+mark_spend(span, reservation_id="rsv_01", function_tag="airline", hitl_required=True)
+mark_catalog_launch(span, entry_id="cat_01", pinned_version="v7", launch_result="failed")
+mark_obligation(span, obligation_id="obl_01", status="pending", trigger="ceiling_hit",
+                blocking=True)
+```
+
+```typescript
+markCompanyPolicy(span, { version: "v12", enforcement: "block", stage: "production",
+                          graceRemainingDays: 14, securityRule: true, agentId: "agent-7" });
+markBudget(span, { packId: "customer-facing-v3", meter: "money", remainingPct: 18 });
+markSpend(span, { reservationId: "rsv_01", functionTag: "airline", hitlRequired: true });
+markCatalogLaunch(span, { entryId: "cat_01", pinnedVersion: "v7", launchResult: "failed" });
+markObligation(span, { obligationId: "obl_01", status: "pending", blocking: true });
+```
+
+```go
+days, pct, blocking := 14, 18.0, true
+_ = otellabels.MarkCompanyPolicy(span, otellabels.CompanyPolicy{Version: "v12",
+	Enforcement: otellabels.EnforceBlock, GraceRemainingDays: &days})
+_ = otellabels.MarkBudget(span, otellabels.Budget{PackID: "customer-facing-v3",
+	Meter: otellabels.MeterMoney, RemainingPct: &pct})
+_ = otellabels.MarkSpend(span, otellabels.Spend{ReservationID: "rsv_01", FunctionTag: "airline"})
+_ = otellabels.MarkCatalogLaunch(span, otellabels.CatalogLaunch{EntryID: "cat_01",
+	LaunchResult: otellabels.LaunchFailed})
+_ = otellabels.MarkObligation(span, otellabels.ObligationState{ObligationID: "obl_01",
+	Status: otellabels.ObligationPending, Blocking: &blocking})
+
+### Feature labels, batch A (Graduated Containment, Sandbox Assurance, Contract-Drift, Fleet Watch)
+
+Twenty-two labels from sections 2.1, 2.4, 2.5 and 2.6 of the Trustabl OTEL Labels and Rules
+Complete Collection, one thin helper per feature. They are emitted by the endpoint hooks, the
+control plane and the enforcement points on spans they already create; the agent is
+`gen_ai.agent.id`. None of them is in the attribute spec yet, so they need to be accepted there
+before they ship. Each label is written only when given; bad input is rejected only when tracing
+is on, and nothing is written when it is rejected. Ids, hashes, enums, counts and booleans only.
+
+- `trustabl.sandbox.prover_counterexample` is **not** emitted: the collection's value is a host or
+  path, which is content.
+- `trustabl.fleet.top_correlation` takes `file:<ref>` or `host:<ref>` with `<ref>` an id or hash;
+  a path or a host name is rejected.
+- `trustabl.drift.pep` takes the six `trustabl.pep` values of the collection. `trustabl.pep`
+  itself is defined by the Stop Everywhere labels (below).
+
+```python
+mark_containment(span, agent_id="agent-7", containment_level="constrain", hook_status="enabled",
+                 goal_blocked=True)
+mark_sandbox_assurance(span, agent_id="agent-7", prover_result="unsat",
+                       tip_hash=tip_sha256, loaded_hash=loaded_sha256)
+mark_contract_drift(span, agent_id="agent-7", detected=True, pep="openshell")
+mark_fleet_watch(span, incident_id="inc_01", top_correlation="file:3fa9c2", also_exposed=4)
+```
+
+```typescript
+markContainment(span, { agentId: "agent-7", containmentLevel: "constrain", hookStatus: "enabled" });
+markSandboxAssurance(span, { agentId: "agent-7", proverResult: "unsat", tipHash, loadedHash });
+markContractDrift(span, { agentId: "agent-7", detected: true, pep: "openshell" });
+markFleetWatch(span, { incidentId: "inc_01", topCorrelation: "file:3fa9c2", alsoExposed: 4 });
+```
+
+```go
+yes := true
+_ = otellabels.MarkContainment(span, otellabels.Containment{AgentID: "agent-7",
+	ContainmentLevel: otellabels.LevelConstrain, HookStatus: otellabels.HookEnabled, GoalBlocked: &yes})
+_ = otellabels.MarkContractDrift(span, otellabels.ContractDrift{AgentID: "agent-7",
+	Detected: &yes, PEP: otellabels.DriftPepOpenShell})
+```
+
+### Stop Everywhere (pilot)
+
+Labels for one action that stops an agent at every enforcement point (PEP), emitted by the
+Console, endpoint agent, hooks or launcher on spans they already create. The stopped agent is
+`gen_ai.agent.id`. `trustabl.stop.command_id`, `.scope`, `.pep_status`, `.reversible` and
+`trustabl.pep` are the names in section 2.7 of the Complete Collection. The rows marked
+*(proposed)*, and the `trustabl.pep` values `hooks`, `agt`, `okta`, `entra`, `ad` and `ans`, are
+not in the collection and are not yet in the attribute spec: they need to be accepted before
+they ship. Ids and enums only; no content.
+
+```python
+mark_stop_command(span, command_id="stp_01", scope="instance", reversible=True,
+                  agent_id="agent-7", duration_s=4.2)
+mark_stop_pep(pep_span, command_id="stp_01", pep="hooks", status="pending",
+              reason="offline", agent_id="agent-7")
+```
+
+```typescript
+markStopCommand(span, { commandId: "stp_01", scope: "instance", reversible: true,
+                        agentId: "agent-7", durationS: 4.2 });
+markStopPep(pepSpan, { commandId: "stp_01", pep: "hooks", status: "pending",
+                       reason: "offline", agentId: "agent-7" });
+```
+
+```go
+_ = otellabels.MarkStopCommand(span, otellabels.StopCommand{CommandID: "stp_01",
+	Scope: otellabels.ScopeInstance, AgentID: "agent-7"})
+_ = otellabels.MarkStopPEP(pepSpan, otellabels.StopPepResult{CommandID: "stp_01",
+	PEP: otellabels.PepHooks, Status: otellabels.StopPending,
+	Reason: otellabels.ReasonOffline, AgentID: "agent-7"})
+```
 
 ## What it deliberately does not do
 
@@ -256,7 +601,7 @@ spec addition when this ships.
 
 | Binding | State |
 |---|---|
-| Python | implemented, 114 tests |
+| Python | implemented, 398 tests |
 | TypeScript | implemented; run against a real Vercel AI SDK agent with a scripted model |
 | Go | implemented; run against a real Google ADK agent with a scripted model |
 

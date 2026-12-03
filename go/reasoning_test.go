@@ -26,14 +26,14 @@ func cotKeys(a map[string]attribute.Value) []string {
 func TestSetsTheReasoningLabelsOnTheSpan(t *testing.T) {
 	tracer, exporter := tracing(t)
 	withSpan(tracer, "chat", func(span trace.Span) {
-		_ = MarkReasoning(span, Reasoning{Text: "compare both fares", Mode: ModeExplicitCoT, ReasoningTokens: intPtr(12)})
+		_ = MarkReasoning(span, Reasoning{Text: "compare both fares", Mode: ModeExplicitCot, ReasoningTokens: intPtr(12)})
 	})
 	a := attrs(finished(t, exporter).Attributes)
 	want, err := CanonicalFP("compare both fares")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !a[KeyCoTPresent].AsBool() || a[KeyCoTTextFP].AsString() != want || a[KeyCoTMode].AsString() != "explicit_cot" {
+	if !a[KeyCotPresent].AsBool() || a[KeyCotTextFP].AsString() != want || a[KeyCotMode].AsString() != "explicit_cot" {
 		t.Errorf("wrong reasoning labels: %v", a)
 	}
 	if a[KeyGenAIReasoningTokens].AsInt64() != 12 {
@@ -65,14 +65,14 @@ func TestAZeroTokenCountMeansNoReasoning(t *testing.T) {
 	tracer, exporter := tracing(t)
 	withSpan(tracer, "chat", func(span trace.Span) { _ = MarkReasoning(span, Reasoning{ReasoningTokens: intPtr(0)}) })
 	a := attrs(finished(t, exporter).Attributes)
-	present, ok := a[KeyCoTPresent]
+	present, ok := a[KeyCotPresent]
 	if !ok || present.AsBool() {
 		t.Errorf("present = %v (written %v), want false", present, ok)
 	}
 	if v, ok := a[KeyGenAIReasoningTokens]; !ok || v.AsInt64() != 0 {
 		t.Errorf("token count = %v (written %v), want 0", v, ok)
 	}
-	if _, ok := a[KeyCoTTextFP]; ok {
+	if _, ok := a[KeyCotTextFP]; ok {
 		t.Error("a fingerprint was written for a call with no text")
 	}
 }
@@ -81,9 +81,9 @@ func TestADeclaredNoneMeansNoReasoning(t *testing.T) {
 	tracer, exporter := tracing(t)
 	withSpan(tracer, "chat", func(span trace.Span) { _ = MarkReasoning(span, Reasoning{Mode: ModeNone}) })
 	a := attrs(finished(t, exporter).Attributes)
-	present, ok := a[KeyCoTPresent]
-	if !ok || present.AsBool() || a[KeyCoTMode].AsString() != "none" {
-		t.Errorf("present = %v (written %v), mode = %v", present, ok, a[KeyCoTMode])
+	present, ok := a[KeyCotPresent]
+	if !ok || present.AsBool() || a[KeyCotMode].AsString() != "none" {
+		t.Errorf("present = %v (written %v), mode = %v", present, ok, a[KeyCotMode])
 	}
 }
 
@@ -94,10 +94,10 @@ func TestTokensWithoutTextStillCountAsReasoning(t *testing.T) {
 		_ = MarkReasoning(span, Reasoning{Mode: ModeLatent, ReasoningTokens: intPtr(40)})
 	})
 	a := attrs(finished(t, exporter).Attributes)
-	if !a[KeyCoTPresent].AsBool() || a[KeyCoTMode].AsString() != "latent" {
+	if !a[KeyCotPresent].AsBool() || a[KeyCotMode].AsString() != "latent" {
 		t.Errorf("wrong labels: %v", a)
 	}
-	if _, ok := a[KeyCoTTextFP]; ok {
+	if _, ok := a[KeyCotTextFP]; ok {
 		t.Error("a fingerprint was written for a call with no text")
 	}
 }
@@ -107,10 +107,10 @@ func TestAModeAloneDoesNotClaimThisCallReasoned(t *testing.T) {
 	tracer, exporter := tracing(t)
 	withSpan(tracer, "chat", func(span trace.Span) { _ = MarkReasoning(span, Reasoning{Mode: ModeLatent}) })
 	a := attrs(finished(t, exporter).Attributes)
-	if a[KeyCoTMode].AsString() != "latent" {
-		t.Errorf("mode = %v, want latent", a[KeyCoTMode])
+	if a[KeyCotMode].AsString() != "latent" {
+		t.Errorf("mode = %v, want latent", a[KeyCotMode])
 	}
-	if _, ok := a[KeyCoTPresent]; ok {
+	if _, ok := a[KeyCotPresent]; ok {
 		t.Error("present was claimed with no evidence")
 	}
 }
@@ -122,10 +122,10 @@ func TestANoneTheEvidenceContradictsIsOmitted(t *testing.T) {
 		_ = MarkReasoning(span, Reasoning{Text: "it reasoned after all", Mode: ModeNone})
 	})
 	a := attrs(finished(t, exporter).Attributes)
-	if !a[KeyCoTPresent].AsBool() {
+	if !a[KeyCotPresent].AsBool() {
 		t.Error("present should be true")
 	}
-	if _, ok := a[KeyCoTMode]; ok {
+	if _, ok := a[KeyCotMode]; ok {
 		t.Error("mode none was written beside evidence of reasoning")
 	}
 }
@@ -135,7 +135,7 @@ func TestPositiveEvidenceBeatsAZeroCount(t *testing.T) {
 	withSpan(tracer, "chat", func(span trace.Span) {
 		_ = MarkReasoning(span, Reasoning{Text: "it reasoned", ReasoningTokens: intPtr(0)})
 	})
-	if !attrs(finished(t, exporter).Attributes)[KeyCoTPresent].AsBool() {
+	if !attrs(finished(t, exporter).Attributes)[KeyCotPresent].AsBool() {
 		t.Error("present should be true")
 	}
 }
@@ -149,18 +149,18 @@ func TestALaterCallCannotTakeBackEvidence(t *testing.T) {
 		_ = MarkReasoning(span, Reasoning{Mode: ModeNone, ReasoningTokens: intPtr(0)})
 	})
 	a := attrs(finished(t, exporter).Attributes)
-	if !a[KeyCoTPresent].AsBool() {
+	if !a[KeyCotPresent].AsBool() {
 		t.Error("a later call took present back")
 	}
-	if _, ok := a[KeyCoTMode]; ok {
+	if _, ok := a[KeyCotMode]; ok {
 		t.Error("mode none was written beside evidence of reasoning")
 	}
 	want, err := CanonicalFP("compare both fares")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a[KeyCoTTextFP].AsString() != want {
-		t.Errorf("text_fp = %q, want %q", a[KeyCoTTextFP].AsString(), want)
+	if a[KeyCotTextFP].AsString() != want {
+		t.Errorf("text_fp = %q, want %q", a[KeyCotTextFP].AsString(), want)
 	}
 }
 
@@ -202,7 +202,7 @@ func TestReadsTheInstrumentorsTokenCount(t *testing.T) {
 		_ = MarkReasoning(span, Reasoning{})
 	})
 	a := attrs(finished(t, exporter).Attributes)
-	if !a[KeyCoTPresent].AsBool() || a[KeyGenAIReasoningTokens].AsInt64() != 7 {
+	if !a[KeyCotPresent].AsBool() || a[KeyGenAIReasoningTokens].AsInt64() != 7 {
 		t.Errorf("wrong labels: %v", a)
 	}
 }
@@ -213,7 +213,7 @@ func TestReadsAZeroFromTheInstrumentor(t *testing.T) {
 		span.SetAttributes(attribute.Int64(KeyGenAIReasoningTokens, 0))
 		_ = MarkReasoning(span, Reasoning{})
 	})
-	present, ok := attrs(finished(t, exporter).Attributes)[KeyCoTPresent]
+	present, ok := attrs(finished(t, exporter).Attributes)[KeyCotPresent]
 	if !ok || present.AsBool() {
 		t.Errorf("present = %v (written %v), want false", present, ok)
 	}
@@ -239,7 +239,7 @@ func TestDoesNotWriteATokenCountWhenAttributesCannotBeRead(t *testing.T) {
 	if _, ok := span.written[KeyGenAIReasoningTokens]; ok {
 		t.Error("a token count was written over an unknown value")
 	}
-	if !span.written[KeyCoTPresent].AsBool() {
+	if !span.written[KeyCotPresent].AsBool() {
 		t.Error("the count is still evidence: present should be true")
 	}
 }
@@ -248,15 +248,15 @@ func TestATextWithNoCanonicalFormOmitsOnlyTheFingerprint(t *testing.T) {
 	// One bad byte costs the hash and nothing else.
 	tracer, exporter := tracing(t)
 	withSpan(tracer, "chat", func(span trace.Span) {
-		if err := MarkReasoning(span, Reasoning{Text: "bad \xff byte", Mode: ModeExplicitCoT}); err != nil {
+		if err := MarkReasoning(span, Reasoning{Text: "bad \xff byte", Mode: ModeExplicitCot}); err != nil {
 			t.Error(err)
 		}
 	})
 	a := attrs(finished(t, exporter).Attributes)
-	if !a[KeyCoTPresent].AsBool() || a[KeyCoTMode].AsString() != "explicit_cot" {
+	if !a[KeyCotPresent].AsBool() || a[KeyCotMode].AsString() != "explicit_cot" {
 		t.Errorf("wrong labels: %v", a)
 	}
-	if _, ok := a[KeyCoTTextFP]; ok {
+	if _, ok := a[KeyCotTextFP]; ok {
 		t.Error("a fingerprint was written for a text with no canonical form")
 	}
 }
@@ -289,9 +289,9 @@ func TestTheSameReasoningGivesTheSameFingerprint(t *testing.T) {
 		withSpan(tracer, "chat", func(span trace.Span) { _ = MarkReasoning(span, Reasoning{Text: text}) })
 	}
 	spans := exporter.GetSpans()
-	first := attrs(spans[0].Attributes)[KeyCoTTextFP].AsString()
-	second := attrs(spans[1].Attributes)[KeyCoTTextFP].AsString()
-	third := attrs(spans[2].Attributes)[KeyCoTTextFP].AsString()
+	first := attrs(spans[0].Attributes)[KeyCotTextFP].AsString()
+	second := attrs(spans[1].Attributes)[KeyCotTextFP].AsString()
+	third := attrs(spans[2].Attributes)[KeyCotTextFP].AsString()
 	if first != second || first == third {
 		t.Errorf("fingerprints %q, %q, %q", first, second, third)
 	}
@@ -308,7 +308,7 @@ func TestKeysStayInTheCotNamespaceAndReuseTheTokenKey(t *testing.T) {
 	if len(a) != 4 {
 		t.Fatalf("wrote %d keys, want 4: %v", len(a), a)
 	}
-	for _, key := range []string{KeyCoTPresent, KeyCoTTextFP, KeyCoTMode, KeyGenAIReasoningTokens} {
+	for _, key := range []string{KeyCotPresent, KeyCotTextFP, KeyCotMode, KeyGenAIReasoningTokens} {
 		if _, ok := a[key]; !ok {
 			t.Errorf("%s was not written", key)
 		}

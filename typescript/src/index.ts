@@ -7,12 +7,112 @@
  */
 
 export * as keys from "./keys.js";
-export type { BindingSource, BindingType, CotMode, ErrorClass, ExitReason, SideEffect } from "./keys.js";
+export type {
+  AdmitVerdict,
+  BindBudgetBand,
+  BindCertStatus,
+  BindingSource,
+  BindingType,
+  BudgetMeter,
+  BudgetResponse,
+  CatalogGrantType,
+  CatalogLaunchResult,
+  CompanyPolicyEnforcement,
+  CompanyPolicyStage,
+  ContainmentLevel,
+  CotMode,
+  CotVerifierResult,
+  DataAction,
+  DataRoutingTarget,
+  DataSource,
+  DriftPep,
+  DspmResidualVerdict,
+  EdgeType,
+  ErrorClass,
+  ExitReason,
+  HookStatus,
+  IdentityBindingKind,
+  IdentityDebtCode,
+  ObligationStatus,
+  ObligationTrigger,
+  PayloadType,
+  Pep,
+  ProbePattern,
+  ProofResult,
+  ProverResult,
+  RuleSource,
+  SessionBand,
+  SideEffect,
+  StopPepReason,
+  StopPepStatus,
+  StopScope,
+} from "./keys.js";
 
 export { CanonicalizationError, canonicalFp, canonicalJson, stripVolatile } from "./canonical.js";
 
-export { markToolSpan, type ToolSpanOptions } from "./spans.js";
+export {
+  markProgress,
+  markRetrievalSpan,
+  markToolSpan,
+  type RetrievalSpanOptions,
+  type ToolSpanOptions,
+} from "./spans.js";
 export { markReasoning, type ReasoningOptions } from "./reasoning.js";
 
 export { type Binding, bindAuthority } from "./authority.js";
-export { Run, markHandoff, markRunEnd } from "./run.js";
+export { Run, markExpectedTools, markHandoff, markRunEnd } from "./run.js";
+
+export {
+  markAdmission,
+  markBoundEstate,
+  markCollaboration,
+  markEdge,
+  markIdentity,
+  markIntent,
+  type AdmissionOptions,
+  type BoundEstateOptions,
+  type CollaborationOptions,
+  type EdgeOptions,
+  type IdentityOptions,
+  type IntentOptions,
+} from "./estate.js";
+
+export {
+  markAttestation,
+  markCotEvidence,
+  markDataPolicy,
+  markDigitalTwin,
+  markTemplateBinding,
+  type AttestationOptions,
+  type CotEvidenceOptions,
+  type DataPolicyOptions,
+  type DigitalTwinOptions,
+  type TemplateBindingOptions,
+} from "./evidence.js";
+
+export {
+  markBudget,
+  markCatalogLaunch,
+  markCompanyPolicy,
+  markObligation,
+  markSpend,
+  type BudgetOptions,
+  type CatalogLaunchOptions,
+  type CompanyPolicyOptions,
+  type ObligationOptions,
+  type SpendOptions,
+} from "./governance.js";
+
+export { type ContainmentOptions, markContainment } from "./containment.js";
+export { type ContractDriftOptions, markContractDrift } from "./drift.js";
+export { type FleetWatchOptions, markFleetWatch } from "./fleet.js";
+export { markSandboxAssurance, type SandboxAssuranceOptions } from "./sandbox.js";
+
+export {
+  markStopCommand,
+  markStopPep,
+  markStopResidual,
+  markStopResumed,
+  type StopCommandOptions,
+  type StopPepOptions,
+} from "./stop.js";

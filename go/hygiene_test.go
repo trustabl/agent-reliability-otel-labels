@@ -58,7 +58,7 @@ func TestNoReasoningTextReachesAnyAttribute(t *testing.T) {
 	// sensitive text the library is ever handed. Only its fingerprint may leave.
 	tracer, exporter := tracing(t)
 	withSpan(tracer, "chat", func(span trace.Span) {
-		_ = MarkReasoning(span, Reasoning{Text: secret, Mode: ModeExplicitCoT, ReasoningTokens: intPtr(12)})
+		_ = MarkReasoning(span, Reasoning{Text: secret, Mode: ModeExplicitCot, ReasoningTokens: intPtr(12)})
 	})
 	span := finished(t, exporter)
 	written := everythingWritten(span)
@@ -71,7 +71,7 @@ func TestNoReasoningTextReachesAnyAttribute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := attrs(span.Attributes)[KeyCoTTextFP].AsString(); got != want {
+	if got := attrs(span.Attributes)[KeyCotTextFP].AsString(); got != want {
 		t.Errorf("text_fp = %q, want the fingerprint %q", got, want)
 	}
 }
@@ -83,7 +83,7 @@ func TestEveryAttributeWeWriteIsBoundedInLength(t *testing.T) {
 			Args: map[string]any{"blob": strings.Repeat("x", 50_000)}, Result: map[string]any{"blob": strings.Repeat("y", 50_000)},
 			Attempt: 1, SideEffect: Read, StepIndex: intPtr(0),
 		})
-		_ = MarkReasoning(span, Reasoning{Text: strings.Repeat("z", 50_000), Mode: ModeExplicitCoT})
+		_ = MarkReasoning(span, Reasoning{Text: strings.Repeat("z", 50_000), Mode: ModeExplicitCot})
 	})
 	for _, kv := range finished(t, exporter).Attributes {
 		if s := kv.Value.AsString(); len(s) > 64 {
@@ -99,7 +99,7 @@ func TestFingerprintsAreExactlyTheDeclaredLength(t *testing.T) {
 		_ = MarkReasoning(span, Reasoning{Text: "compare both fares"})
 	})
 	a := attrs(finished(t, exporter).Attributes)
-	for _, key := range []string{KeyToolInputFP, KeyToolOutputFP, KeyCoTTextFP} {
+	for _, key := range []string{KeyToolInputFP, KeyToolOutputFP, KeyCotTextFP} {
 		if !hex16.MatchString(a[key].AsString()) {
 			t.Errorf("%s = %q, want 16 hex characters", key, a[key].AsString())
 		}

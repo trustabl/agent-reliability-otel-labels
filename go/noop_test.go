@@ -17,7 +17,7 @@ func TestNoActiveSpanIsASilentNoOp(t *testing.T) {
 		}
 	})
 	t.Run("reasoning", func(t *testing.T) {
-		if err := MarkReasoning(nil, Reasoning{Text: "compare both fares", Mode: ModeExplicitCoT}); err != nil {
+		if err := MarkReasoning(nil, Reasoning{Text: "compare both fares", Mode: ModeExplicitCot}); err != nil {
 			t.Error(err)
 		}
 	})
