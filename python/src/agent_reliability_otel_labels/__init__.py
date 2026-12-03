@@ -11,8 +11,22 @@ from agent_reliability_otel_labels.authority import Binding, bind_authority
 from agent_reliability_otel_labels.estate import (
     mark_admission, mark_bound_estate, mark_collaboration, mark_edge, mark_identity, mark_intent,
 )
+from agent_reliability_otel_labels.evidence import (
+    mark_attestation, mark_cot_evidence, mark_data_policy, mark_digital_twin,
+    mark_template_binding,
+)
+from agent_reliability_otel_labels.governance import (
+    mark_budget, mark_catalog_launch, mark_company_policy, mark_obligation, mark_spend,
+)
 from agent_reliability_otel_labels.run import Run, mark_expected_tools, mark_handoff, mark_run_end
 from agent_reliability_otel_labels.spans import mark_progress, mark_retrieval_span, mark_tool_span
+from agent_reliability_otel_labels.containment import mark_containment
+from agent_reliability_otel_labels.drift import mark_contract_drift
+from agent_reliability_otel_labels.fleet import mark_fleet_watch
+from agent_reliability_otel_labels.sandbox import mark_sandbox_assurance
+from agent_reliability_otel_labels.stop import (
+    mark_stop_command, mark_stop_pep, mark_stop_residual, mark_stop_resumed,
+)
 
 __all__ = [
     "canonical_fp",
@@ -33,5 +47,24 @@ __all__ = [
     "mark_edge",
     "mark_collaboration",
     "mark_intent",
+    "mark_cot_evidence",
+    "mark_digital_twin",
+    "mark_template_binding",
+    "mark_data_policy",
+    "mark_attestation",
+    "mark_company_policy",
+    "mark_budget",
+    "mark_spend",
+    "mark_catalog_launch",
+    "mark_obligation",
+
+    "mark_containment",
+    "mark_sandbox_assurance",
+    "mark_contract_drift",
+    "mark_fleet_watch",
+    "mark_stop_command",
+    "mark_stop_pep",
+    "mark_stop_residual",
+    "mark_stop_resumed",
     "keys",
 ]

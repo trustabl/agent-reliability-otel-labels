@@ -13,17 +13,38 @@ export type {
   BindCertStatus,
   BindingSource,
   BindingType,
+  BudgetMeter,
+  BudgetResponse,
+  CatalogGrantType,
+  CatalogLaunchResult,
+  CompanyPolicyEnforcement,
+  CompanyPolicyStage,
+  ContainmentLevel,
+  CotVerifierResult,
+  DataAction,
+  DataRoutingTarget,
+  DataSource,
+  DriftPep,
   DspmResidualVerdict,
   EdgeType,
   ErrorClass,
   ExitReason,
+  HookStatus,
   IdentityBindingKind,
   IdentityDebtCode,
+  ObligationStatus,
+  ObligationTrigger,
   PayloadType,
+  Pep,
   ProbePattern,
+  ProofResult,
+  ProverResult,
   RuleSource,
   SessionBand,
   SideEffect,
+  StopPepReason,
+  StopPepStatus,
+  StopScope,
 } from "./keys.js";
 
 export { CanonicalizationError, canonicalFp, canonicalJson, stripVolatile } from "./canonical.js";
@@ -53,3 +74,43 @@ export {
   type IdentityOptions,
   type IntentOptions,
 } from "./estate.js";
+
+export {
+  markAttestation,
+  markCotEvidence,
+  markDataPolicy,
+  markDigitalTwin,
+  markTemplateBinding,
+  type AttestationOptions,
+  type CotEvidenceOptions,
+  type DataPolicyOptions,
+  type DigitalTwinOptions,
+  type TemplateBindingOptions,
+} from "./evidence.js";
+
+export {
+  markBudget,
+  markCatalogLaunch,
+  markCompanyPolicy,
+  markObligation,
+  markSpend,
+  type BudgetOptions,
+  type CatalogLaunchOptions,
+  type CompanyPolicyOptions,
+  type ObligationOptions,
+  type SpendOptions,
+} from "./governance.js";
+
+export { type ContainmentOptions, markContainment } from "./containment.js";
+export { type ContractDriftOptions, markContractDrift } from "./drift.js";
+export { type FleetWatchOptions, markFleetWatch } from "./fleet.js";
+export { markSandboxAssurance, type SandboxAssuranceOptions } from "./sandbox.js";
+
+export {
+  markStopCommand,
+  markStopPep,
+  markStopResidual,
+  markStopResumed,
+  type StopCommandOptions,
+  type StopPepOptions,
+} from "./stop.js";
