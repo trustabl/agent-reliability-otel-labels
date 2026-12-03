@@ -112,11 +112,37 @@ no-op, so a workload with tracing disabled is unaffected.
 | `trustabl.fleet.correlation_rank` | control-plane spans | Rank among several correlations (1 is the top). |
 | `trustabl.fleet.also_exposed` | control-plane spans | How many other agents touched the same artifact? Zero is written. |
 | `trustabl.fleet.blacklist_active` | control-plane spans | Is a temporary root-cause deny in force? |
+| `trustabl.stop.command_id` | stop command span | Which stop command is this? An id. |
+| `trustabl.stop.scope` | stop command span | `instance`, `class` or `owner`: how wide was the stop? |
+| `trustabl.stop.pep_status` | per-PEP span | `acked`, `failed` or `pending`: did that enforcement point stop? |
+| `trustabl.stop.reversible` | stop command span | Can the stop be undone? |
+| `trustabl.pep` | per-PEP span | Which enforcement point acted? |
+| `trustabl.stop.pep_reason` *(proposed)* | per-PEP span | Why is a PEP `pending` or `failed`: `offline`, `already_disabled` or `error`? |
+| `trustabl.stop.duration_s` *(proposed)* | per-PEP span, or the command span for the overall time | Seconds, decimal. How long did the stop take? |
+| `trustabl.stop.residual_activity` *(proposed)* | a span | Did the agent act after a confirmed stop? |
+| `trustabl.stop.resumed` *(proposed)* | resume span | Was the stop reversed? |
 | `trustabl.policy.binding` (event) | agent / sandbox root | Which signed policies were loaded? |
 
 The 22 rows after `trustabl.progress_marker` (hook, containment, sandbox, drift and fleet
 labels) are the Complete Collection's batch A feature labels. The helpers are
 `markContainment`, `markSandboxAssurance`, `markContractDrift` and `markFleetWatch`. They are not in the attribute spec yet. See the repository README.
+
+### Stop Everywhere (pilot)
+
+Labels for one action that stops an agent at every enforcement point (PEP), emitted by the
+Console, endpoint agent, hooks or launcher on spans they already create. The stopped agent is
+`gen_ai.agent.id`. `trustabl.stop.command_id`, `.scope`, `.pep_status`, `.reversible` and
+`trustabl.pep` are the names in section 2.7 of the Complete Collection. The rows marked
+*(proposed)*, and the `trustabl.pep` values `hooks`, `agt`, `okta`, `entra`, `ad` and `ans`, are
+not in the collection and are not yet in the attribute spec: they need to be accepted before
+they ship. Ids and enums only; no content.
+
+```typescript
+markStopCommand(span, { commandId: "stp_01", scope: "instance", reversible: true,
+                        agentId: "agent-7", durationS: 4.2 });
+markStopPep(pepSpan, { commandId: "stp_01", pep: "hooks", status: "pending",
+                       reason: "offline", agentId: "agent-7" });
+```
 
 ## More
 

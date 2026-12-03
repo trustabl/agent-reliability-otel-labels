@@ -15,9 +15,13 @@ export type {
   ErrorClass,
   ExitReason,
   HookStatus,
+  Pep,
   ProofResult,
   ProverResult,
   SideEffect,
+  StopPepReason,
+  StopPepStatus,
+  StopScope,
 } from "./keys.js";
 
 export { CanonicalizationError, canonicalFp, canonicalJson, stripVolatile } from "./canonical.js";
@@ -37,3 +41,12 @@ export { type ContainmentOptions, markContainment } from "./containment.js";
 export { type ContractDriftOptions, markContractDrift } from "./drift.js";
 export { type FleetWatchOptions, markFleetWatch } from "./fleet.js";
 export { markSandboxAssurance, type SandboxAssuranceOptions } from "./sandbox.js";
+
+export {
+  markStopCommand,
+  markStopPep,
+  markStopResidual,
+  markStopResumed,
+  type StopCommandOptions,
+  type StopPepOptions,
+} from "./stop.js";
