@@ -8,28 +8,39 @@
 
 export * as keys from "./keys.js";
 export type {
+  AdmitVerdict,
+  BindBudgetBand,
+  BindCertStatus,
   BindingSource,
   BindingType,
-  CotVerifierResult,
-  DataAction,
-  DataRoutingTarget,
-  DataSource,
   BudgetMeter,
   BudgetResponse,
   CatalogGrantType,
   CatalogLaunchResult,
   CompanyPolicyEnforcement,
   CompanyPolicyStage,
-  ObligationStatus,
-  ObligationTrigger,
   ContainmentLevel,
+  CotVerifierResult,
+  DataAction,
+  DataRoutingTarget,
+  DataSource,
   DriftPep,
+  DspmResidualVerdict,
+  EdgeType,
   ErrorClass,
   ExitReason,
   HookStatus,
+  IdentityBindingKind,
+  IdentityDebtCode,
+  ObligationStatus,
+  ObligationTrigger,
+  PayloadType,
   Pep,
+  ProbePattern,
   ProofResult,
   ProverResult,
+  RuleSource,
+  SessionBand,
   SideEffect,
   StopPepReason,
   StopPepStatus,
@@ -48,6 +59,21 @@ export {
 
 export { type Binding, bindAuthority } from "./authority.js";
 export { Run, markExpectedTools, markHandoff, markRunEnd } from "./run.js";
+
+export {
+  markAdmission,
+  markBoundEstate,
+  markCollaboration,
+  markEdge,
+  markIdentity,
+  markIntent,
+  type AdmissionOptions,
+  type BoundEstateOptions,
+  type CollaborationOptions,
+  type EdgeOptions,
+  type IdentityOptions,
+  type IntentOptions,
+} from "./estate.js";
 
 export {
   markAttestation,
