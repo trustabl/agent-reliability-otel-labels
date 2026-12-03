@@ -2,7 +2,7 @@
 
 Process-metadata labels for OpenTelemetry agent spans.
 
-This library adds about twelve attributes and one event type to spans that your
+This library adds about forty attributes and one event type to spans that your
 agent **already emits**. It answers questions a trace cannot otherwise answer:
 was this the same call as before, was this a retry, does this tool destroy
 something, and which signed policies were actually in force.
@@ -83,6 +83,55 @@ no-op, so a workload with tracing disabled is unaffected.
 | `trustabl.expected_tools` | root | Which tools was this run expected to use? Names only; omitted when none declared. |
 | `trustabl.retrieval.result_count` | retrieval spans | How many results did the lookup return? Zero is written. |
 | `trustabl.progress_marker` | tool calls | Did the task state change since the last step? A fingerprint of the state, never the state. |
+| `trustabl.company_policy.version` | a span | Which Company Policy version was live? An id. |
+| `trustabl.company_policy.hash` | a span | sha256 of the live policy, for drift detection. |
+| `trustabl.company_policy.rule_id` | a span | Which policy rule fired? An id. |
+| `trustabl.company_policy.enforcement` | a span | `block`, `warn` or `off`: hard or soft. |
+| `trustabl.company_policy.stage` | a span | `development` or `production`. |
+| `trustabl.company_policy.grace_remaining_days` | a span | Days of grace the agent has left. Zero is written. |
+| `trustabl.company_policy.waiver_id` | a span | Which waiver is active? An id. |
+| `trustabl.company_policy.security_rule` | a span | Is the rule a security rule (an urgent-remediation candidate)? |
+| `trustabl.budget.pack_id` | a span | Which budget template is bound? An id. |
+| `trustabl.budget.meter` | a span | `money`, `tokens`, `tool_calls` or `fan_out`: the closest ceiling family. |
+| `trustabl.budget.remaining_pct` | a span | How much of the closest cap is left, 0 to 100. |
+| `trustabl.budget.response` | a span | `alert`, `degrade`, `pause_hitl` or `stop`: the template's decision. |
+| `trustabl.spend.reservation_id` | a span | Which reservation owns this spend? An ownership-token id. |
+| `trustabl.spend.function_tag` | a span | Spend category, a short tag. |
+| `trustabl.spend.wallet_delta` | a span | A partial top-up, a number. |
+| `trustabl.spend.hitl_required` | a span | Is review required before the transaction? |
+| `trustabl.spend.slush_allocated` | a span | The principal's daily authority, a number. |
+| `trustabl.spend.residual_returned` | a span | The residual swept back, a number. |
+| `trustabl.catalog.entry_id` | launch span | Which approved catalog binding was launched? An id. |
+| `trustabl.catalog.pinned_version` | launch span | Which version actually ran? An id. |
+| `trustabl.catalog.grant_type` | launch span | `role`, `personal` or `all_employees`: why it was visible. |
+| `trustabl.catalog.launch_result` | launch span | `chat_ready` or `failed`. |
+| `trustabl.catalog.break_glass` | launch span | Was an emergency grant used? |
+| `trustabl.catalog.chief_of_staff` | launch span | Was the launch mediated? |
+| `trustabl.obligation.id` | a span | Which duty instance? An id. |
+| `trustabl.obligation.status` | a span | `pending`, `fulfilled` or `timed_out`. |
+| `trustabl.obligation.trigger` | a span | `policy_verdict`, `otel_rule` or `ceiling_hit`: what created it. |
+| `trustabl.obligation.blocking` | a span | Is it gating right now? |
+| `trustabl.obligation.evidence_hash` | a span | sha256 proof of discharge; only on `fulfilled`. |
+| `trustabl.policy.binding` (event) | agent / sandbox root | Which signed policies were loaded? |
+
+### Company Policy, Budget, Spending, Catalog, Obligations (batch B)
+
+Labels for four control-plane features, emitted by the Console or control plane on spans it
+already creates. Every name and enum value is the one in sections 2.3, 2.9, 2.11 and 2.16 of the
+Trustabl OTEL Labels and Rules Complete Collection (29 Nov 2026); none is proposed. The agent is
+`gen_ai.agent.id`. Ids, hashes, enums, numbers and booleans only: no policy text, no content. An
+id is 1 to 64 characters with no whitespace; a hash is a lowercase sha256 hex digest. Amounts are
+plain numbers (the collection names no currency). A label you do not pass is not written; zero and
+`false` are real answers and are written.
+
+```python
+mark_company_policy(span, version="v12", enforcement="block", stage="production",
+                    grace_remaining_days=14, security_rule=True, agent_id="agent-7")
+mark_budget(span, pack_id="customer-facing-v3", meter="money", remaining_pct=18)
+mark_spend(span, reservation_id="rsv_01", function_tag="airline", hitl_required=True)
+mark_catalog_launch(span, entry_id="cat_01", pinned_version="v7", launch_result="failed")
+mark_obligation(span, obligation_id="obl_01", status="pending", blocking=True)
+
 | `trustabl.hook.status` | endpoint spans | `enabled` or `disabled`: are the Level-1 hooks on? |
 | `trustabl.containment_level` | control-plane spans | `discover`, `constrain`, `isolate` or `graduate`: where on the ladder? |
 | `trustabl.policy.ceiling_hit` | endpoint / PEP spans | Did the agent try to exceed its ceiling? |
