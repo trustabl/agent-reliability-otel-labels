@@ -20,6 +20,10 @@ const (
 	KeyHandoffID  = "trustabl.handoff_id"
 	KeyExitReason = "trustabl.exit_reason"
 
+	KeyCotPresent = "trustabl.cot.present"
+	KeyCotTextFP  = "trustabl.cot.text_fp"
+	KeyCotMode    = "trustabl.cot.mode"
+
 	// KeyExpectedTools is on the root span: the tool names the run was
 	// expected to use (array of string).
 	KeyExpectedTools = "trustabl.expected_tools"
@@ -125,6 +129,12 @@ const (
 	KeyStopResumed = "trustabl.stop.resumed"
 )
 
+// KeyGenAIReasoningTokens is OTel's key, not ours: filled only when the
+// instrumentor left it empty. There is deliberately no
+// trustabl.cot.token_count, because one concept with two keys is what the
+// attribute spec's rule 3 forbids.
+const KeyGenAIReasoningTokens = "gen_ai.usage.reasoning.output_tokens"
+
 // Emitted as one EVENT per policy. Parallel-array projections were rejected:
 // correlating by index silently mispairs an id with the wrong hash when an
 // array is truncated, and this output is signed.
@@ -194,6 +204,17 @@ const (
 	External   BindingSource = "external"
 )
 
+// CotMode says how an agent reasons.
+type CotMode string
+
+const (
+	ModeExplicitCot CotMode = "explicit_cot"
+	ModeLatent      CotMode = "latent"
+	ModeSymbolic    CotMode = "symbolic"
+	ModeHybrid      CotMode = "hybrid"
+	ModeNone        CotMode = "none"
+)
+
 // The valid values of each enum, checked at run time because a value built
 // from a string literal compiles whatever it says.
 var (
@@ -202,6 +223,7 @@ var (
 	exitReasons    = []ExitReason{FinalAnswer, MaxSteps, PolicyStop, Error}
 	bindingTypes   = []BindingType{Sandbox, ContentSafety, ToolGrants, Retention, DataSecurity, Custom}
 	bindingSources = []BindingSource{Entrypoint, Inherited, Sidecar, External}
+	cotModes       = []CotMode{ModeExplicitCot, ModeLatent, ModeSymbolic, ModeHybrid, ModeNone}
 )
 
 // Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound
@@ -417,8 +439,7 @@ var (
 // of the Trustabl OTEL Labels and Rules Complete Collection. Every name and enum value is the
 // collection's. The agent is identified by gen_ai.agent.id, not by a trustabl.* key.
 const (
-	// CoT: a chain of thought was emitted (boolean).
-	KeyCotPresent = "trustabl.cot.present"
+	// CoT: KeyCotPresent (trustabl.cot.present) is declared above, with the attribute spec's keys.
 	// CoT: behavioral faithfulness (number, 0 to 1).
 	KeyCotFaithfulnessScore = "trustabl.cot.faithfulness_score"
 	// CoT: white-box measurement of how much the answer depends on the CoT (number, 0 to 100).

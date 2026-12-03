@@ -17,6 +17,15 @@ TOOL_ATTEMPT = "trustabl.tool.attempt"
 HANDOFF_ID = "trustabl.handoff_id"
 EXIT_REASON = "trustabl.exit_reason"
 
+COT_PRESENT = "trustabl.cot.present"
+COT_TEXT_FP = "trustabl.cot.text_fp"
+COT_MODE = "trustabl.cot.mode"
+
+#: OTel's key, not ours: filled only when the instrumentor left it empty. There
+#: is deliberately no trustabl.cot.token_count, because one concept with two keys
+#: is what the attribute spec's rule 3 forbids.
+GEN_AI_REASONING_TOKENS = "gen_ai.usage.reasoning.output_tokens"
+
 #: Root span: the tool names the run was expected to use (array of string).
 EXPECTED_TOOLS = "trustabl.expected_tools"
 #: Retrieval span: how many results the retrieval returned (integer, >= 0).
@@ -29,8 +38,7 @@ PROGRESS_MARKER = "trustabl.progress_marker"
 # Cross-Org Attestations (2.17) of the Trustabl OTEL Labels and Rules Complete
 # Collection. Every name and enum value is the collection's. The agent is
 # identified by gen_ai.agent.id, not by a trustabl.* key.
-#: CoT: a chain of thought was emitted (boolean).
-COT_PRESENT = "trustabl.cot.present"
+# CoT: COT_PRESENT (trustabl.cot.present) is defined above, with the attribute spec's keys.
 #: CoT: behavioral faithfulness (number, 0 to 1).
 COT_FAITHFULNESS_SCORE = "trustabl.cot.faithfulness_score"
 #: CoT: white-box measurement of how much the answer depends on the CoT (number, 0 to 100).
@@ -193,6 +201,7 @@ BINDING_TYPES = frozenset({
     "sandbox", "content_safety", "tool_grants", "retention", "data_security", "custom",
 })
 BINDING_SOURCES = frozenset({"entrypoint", "inherited", "sidecar", "external"})
+COT_MODES = frozenset({"explicit_cot", "latent", "symbolic", "hybrid", "none"})
 
 # Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound
 # Estate (2.10), Collaboration Contracts (2.18) and Intent Extractors (2.19) of

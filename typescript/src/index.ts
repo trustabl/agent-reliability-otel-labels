@@ -20,6 +20,7 @@ export type {
   CompanyPolicyEnforcement,
   CompanyPolicyStage,
   ContainmentLevel,
+  CotMode,
   CotVerifierResult,
   DataAction,
   DataRoutingTarget,
@@ -56,6 +57,7 @@ export {
   type RetrievalSpanOptions,
   type ToolSpanOptions,
 } from "./spans.js";
+export { markReasoning, type ReasoningOptions } from "./reasoning.js";
 
 export { type Binding, bindAuthority } from "./authority.js";
 export { Run, markExpectedTools, markHandoff, markRunEnd } from "./run.js";

@@ -18,6 +18,7 @@ from agent_reliability_otel_labels.evidence import (
 from agent_reliability_otel_labels.governance import (
     mark_budget, mark_catalog_launch, mark_company_policy, mark_obligation, mark_spend,
 )
+from agent_reliability_otel_labels.reasoning import mark_reasoning
 from agent_reliability_otel_labels.run import Run, mark_expected_tools, mark_handoff, mark_run_end
 from agent_reliability_otel_labels.spans import mark_progress, mark_retrieval_span, mark_tool_span
 from agent_reliability_otel_labels.containment import mark_containment
@@ -33,6 +34,7 @@ __all__ = [
     "canonical_json",
     "strip_volatile",
     "mark_tool_span",
+    "mark_reasoning",
     "Binding",
     "bind_authority",
     "Run",

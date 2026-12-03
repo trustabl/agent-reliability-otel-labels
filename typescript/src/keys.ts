@@ -19,6 +19,17 @@ export const TOOL_ATTEMPT = "trustabl.tool.attempt";
 export const HANDOFF_ID = "trustabl.handoff_id";
 export const EXIT_REASON = "trustabl.exit_reason";
 
+export const COT_PRESENT = "trustabl.cot.present";
+export const COT_TEXT_FP = "trustabl.cot.text_fp";
+export const COT_MODE = "trustabl.cot.mode";
+
+/**
+ * OTel's key, not ours: filled only when the instrumentor left it empty. There
+ * is deliberately no trustabl.cot.token_count, because one concept with two keys
+ * is what the attribute spec's rule 3 forbids.
+ */
+export const GEN_AI_REASONING_TOKENS = "gen_ai.usage.reasoning.output_tokens";
+
 /** Root span: the tool names the run was expected to use (array of string). */
 export const EXPECTED_TOOLS = "trustabl.expected_tools";
 /** Retrieval span: how many results the retrieval returned (integer, >= 0). */
@@ -30,8 +41,7 @@ export const PROGRESS_MARKER = "trustabl.progress_marker";
 // Templates (2.14), Data-Aware Policy (2.15) and Handshake / Cross-Org Attestations (2.17)
 // of the Trustabl OTEL Labels and Rules Complete Collection. Every name and enum value is the
 // collection's. The agent is identified by gen_ai.agent.id, not by a trustabl.* key.
-/** CoT: a chain of thought was emitted (boolean). */
-export const COT_PRESENT = "trustabl.cot.present";
+// CoT: COT_PRESENT (trustabl.cot.present) is declared above, with the attribute spec's keys.
 /** CoT: behavioral faithfulness (number, 0 to 1). */
 export const COT_FAITHFULNESS_SCORE = "trustabl.cot.faithfulness_score";
 /** CoT: white-box measurement of how much the answer depends on the CoT (number, 0 to 100). */
@@ -201,12 +211,14 @@ const BINDING_TYPE_VALUES = [
   "custom",
 ] as const;
 const BINDING_SOURCE_VALUES = ["entrypoint", "inherited", "sidecar", "external"] as const;
+const COT_MODE_VALUES = ["explicit_cot", "latent", "symbolic", "hybrid", "none"] as const;
 
 export type SideEffect = (typeof SIDE_EFFECT_VALUES)[number];
 export type ErrorClass = (typeof ERROR_CLASS_VALUES)[number];
 export type ExitReason = (typeof EXIT_REASON_VALUES)[number];
 export type BindingType = (typeof BINDING_TYPE_VALUES)[number];
 export type BindingSource = (typeof BINDING_SOURCE_VALUES)[number];
+export type CotMode = (typeof COT_MODE_VALUES)[number];
 
 // Typed as sets of string so a JavaScript caller's unchecked value can be
 // tested with .has() without a cast.
@@ -215,6 +227,7 @@ export const ERROR_CLASSES: ReadonlySet<string> = new Set(ERROR_CLASS_VALUES);
 export const EXIT_REASONS: ReadonlySet<string> = new Set(EXIT_REASON_VALUES);
 export const BINDING_TYPES: ReadonlySet<string> = new Set(BINDING_TYPE_VALUES);
 export const BINDING_SOURCES: ReadonlySet<string> = new Set(BINDING_SOURCE_VALUES);
+export const COT_MODES: ReadonlySet<string> = new Set(COT_MODE_VALUES);
 
 // Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound
 // Estate (2.10), Collaboration Contracts (2.18) and Intent Extractors (2.19) of
