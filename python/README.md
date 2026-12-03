@@ -131,6 +131,59 @@ mark_budget(span, pack_id="customer-facing-v3", meter="money", remaining_pct=18)
 mark_spend(span, reservation_id="rsv_01", function_tag="airline", hitl_required=True)
 mark_catalog_launch(span, entry_id="cat_01", pinned_version="v7", launch_result="failed")
 mark_obligation(span, obligation_id="obl_01", status="pending", blocking=True)
+
+| `trustabl.hook.status` | endpoint spans | `enabled` or `disabled`: are the Level-1 hooks on? |
+| `trustabl.containment_level` | control-plane spans | `discover`, `constrain`, `isolate` or `graduate`: where on the ladder? |
+| `trustabl.policy.ceiling_hit` | endpoint / PEP spans | Did the agent try to exceed its ceiling? |
+| `trustabl.unsandboxed_run` | endpoint spans | Did the agent run outside any sandbox? |
+| `trustabl.bridge_access` | endpoint spans | Was the Level-3 local file bridge used? |
+| `trustabl.goal_blocked` | endpoint / control-plane spans | Could a constrained agent not reach a goal it could when only discovered? |
+| `trustabl.sandbox.proof_result` | control-plane spans | `pass` or `fail`: the least-privilege proof. |
+| `trustabl.sandbox.prover_result` | control-plane spans | `unsat`, `sat`, `unknown` or `disabled`: the prover. |
+| `trustabl.sandbox.ceiling_hit` | PEP spans | Did an identity or contract ceiling block something? |
+| `trustabl.sandbox.tightener_proposed` | control-plane spans | Was a narrower policy offered? |
+| `trustabl.sandbox.schema_version` | control-plane spans | Which OpenShell / Strands / MXC schema version? A version token. |
+| `trustabl.sandbox.tip_hash` | control-plane / PEP spans | sha256 of the compiled policy's Merkle-DAG tip. |
+| `trustabl.sandbox.loaded_hash` | PEP spans | sha256 of the policy actually loaded. Differs from the tip: drift. |
+| `trustabl.drift.detected` | control-plane / PEP spans | Did the runtime diverge from its contract? |
+| `trustabl.drift.pep` | PEP spans | Where was the drift seen: `openshell`, `strands_box`, `mxc`, `hypershield`, `gateway` or `opa`? |
+| `trustabl.drift.goal` | control-plane spans | Goal drift, which is not contract drift. |
+| `trustabl.drift.ceiling_narrowed` | control-plane spans | Did an identity ceiling tighten the contract? |
+| `trustabl.fleet.incident_id` | control-plane spans | Which correlated incident? An id. |
+| `trustabl.fleet.top_correlation` | control-plane spans | `file:<ref>`, `host:<ref>` or `class+multi-identity`: the top root-cause key. `<ref>` is an id or hash, never a path or host name. |
+| `trustabl.fleet.correlation_rank` | control-plane spans | Rank among several correlations (1 is the top). |
+| `trustabl.fleet.also_exposed` | control-plane spans | How many other agents touched the same artifact? Zero is written. |
+| `trustabl.fleet.blacklist_active` | control-plane spans | Is a temporary root-cause deny in force? |
+| `trustabl.stop.command_id` | stop command span | Which stop command is this? An id. |
+| `trustabl.stop.scope` | stop command span | `instance`, `class` or `owner`: how wide was the stop? |
+| `trustabl.stop.pep_status` | per-PEP span | `acked`, `failed` or `pending`: did that enforcement point stop? |
+| `trustabl.stop.reversible` | stop command span | Can the stop be undone? |
+| `trustabl.pep` | per-PEP span | Which enforcement point acted? |
+| `trustabl.stop.pep_reason` *(proposed)* | per-PEP span | Why is a PEP `pending` or `failed`: `offline`, `already_disabled` or `error`? |
+| `trustabl.stop.duration_s` *(proposed)* | per-PEP span, or the command span for the overall time | Seconds, decimal. How long did the stop take? |
+| `trustabl.stop.residual_activity` *(proposed)* | a span | Did the agent act after a confirmed stop? |
+| `trustabl.stop.resumed` *(proposed)* | resume span | Was the stop reversed? |
+| `trustabl.policy.binding` (event) | agent / sandbox root | Which signed policies were loaded? |
+
+The 22 rows from `trustabl.hook.status` to `trustabl.fleet.blacklist_active` (hook, containment,
+sandbox, drift and fleet labels, before the Stop Everywhere rows) are the Complete Collection's batch A feature labels. The helpers are
+`mark_containment`, `mark_sandbox_assurance`, `mark_contract_drift` and `mark_fleet_watch`. They are not in the attribute spec yet. See the repository README.
+
+### Stop Everywhere (pilot)
+
+Labels for one action that stops an agent at every enforcement point (PEP), emitted by the
+Console, endpoint agent, hooks or launcher on spans they already create. The stopped agent is
+`gen_ai.agent.id`. `trustabl.stop.command_id`, `.scope`, `.pep_status`, `.reversible` and
+`trustabl.pep` are the names in section 2.7 of the Complete Collection. The rows marked
+*(proposed)*, and the `trustabl.pep` values `hooks`, `agt`, `okta`, `entra`, `ad` and `ans`, are
+not in the collection and are not yet in the attribute spec: they need to be accepted before
+they ship. Ids and enums only; no content.
+
+```python
+mark_stop_command(span, command_id="stp_01", scope="instance", reversible=True,
+                  agent_id="agent-7", duration_s=4.2)
+mark_stop_pep(pep_span, command_id="stp_01", pep="hooks", status="pending",
+              reason="offline", agent_id="agent-7")
 ```
 
 ## More

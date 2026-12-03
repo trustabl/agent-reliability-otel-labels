@@ -191,6 +191,38 @@ root.End()
 | `trustabl.obligation.trigger` | a span | `policy_verdict`, `otel_rule` or `ceiling_hit`: what created it. |
 | `trustabl.obligation.blocking` | a span | Is it gating right now? |
 | `trustabl.obligation.evidence_hash` | a span | sha256 proof of discharge; only on `fulfilled`. |
+
+| `trustabl.hook.status` | endpoint spans | `enabled` or `disabled`: are the Level-1 hooks on? |
+| `trustabl.containment_level` | control-plane spans | `discover`, `constrain`, `isolate` or `graduate`: where on the ladder? |
+| `trustabl.policy.ceiling_hit` | endpoint / PEP spans | Did the agent try to exceed its ceiling? |
+| `trustabl.unsandboxed_run` | endpoint spans | Did the agent run outside any sandbox? |
+| `trustabl.bridge_access` | endpoint spans | Was the Level-3 local file bridge used? |
+| `trustabl.goal_blocked` | endpoint / control-plane spans | Could a constrained agent not reach a goal it could when only discovered? |
+| `trustabl.sandbox.proof_result` | control-plane spans | `pass` or `fail`: the least-privilege proof. |
+| `trustabl.sandbox.prover_result` | control-plane spans | `unsat`, `sat`, `unknown` or `disabled`: the prover. |
+| `trustabl.sandbox.ceiling_hit` | PEP spans | Did an identity or contract ceiling block something? |
+| `trustabl.sandbox.tightener_proposed` | control-plane spans | Was a narrower policy offered? |
+| `trustabl.sandbox.schema_version` | control-plane spans | Which OpenShell / Strands / MXC schema version? A version token. |
+| `trustabl.sandbox.tip_hash` | control-plane / PEP spans | sha256 of the compiled policy's Merkle-DAG tip. |
+| `trustabl.sandbox.loaded_hash` | PEP spans | sha256 of the policy actually loaded. Differs from the tip: drift. |
+| `trustabl.drift.detected` | control-plane / PEP spans | Did the runtime diverge from its contract? |
+| `trustabl.drift.pep` | PEP spans | Where was the drift seen: `openshell`, `strands_box`, `mxc`, `hypershield`, `gateway` or `opa`? |
+| `trustabl.drift.goal` | control-plane spans | Goal drift, which is not contract drift. |
+| `trustabl.drift.ceiling_narrowed` | control-plane spans | Did an identity ceiling tighten the contract? |
+| `trustabl.fleet.incident_id` | control-plane spans | Which correlated incident? An id. |
+| `trustabl.fleet.top_correlation` | control-plane spans | `file:<ref>`, `host:<ref>` or `class+multi-identity`: the top root-cause key. `<ref>` is an id or hash, never a path or host name. |
+| `trustabl.fleet.correlation_rank` | control-plane spans | Rank among several correlations (1 is the top). |
+| `trustabl.fleet.also_exposed` | control-plane spans | How many other agents touched the same artifact? Zero is written. |
+| `trustabl.fleet.blacklist_active` | control-plane spans | Is a temporary root-cause deny in force? |
+| `trustabl.stop.command_id` | stop command span | Which stop command is this? An id. |
+| `trustabl.stop.scope` | stop command span | `instance`, `class` or `owner`: how wide was the stop? |
+| `trustabl.stop.pep_status` | per-PEP span | `acked`, `failed` or `pending`: did that enforcement point stop? |
+| `trustabl.stop.reversible` | stop command span | Can the stop be undone? |
+| `trustabl.pep` | per-PEP span | Which enforcement point acted? |
+| `trustabl.stop.pep_reason` *(proposed)* | per-PEP span | Why is a PEP `pending` or `failed`: `offline`, `already_disabled` or `error`? |
+| `trustabl.stop.duration_s` *(proposed)* | per-PEP span, or the command span for the overall time | Seconds, decimal. How long did the stop take? |
+| `trustabl.stop.residual_activity` *(proposed)* | a span | Did the agent act after a confirmed stop? |
+| `trustabl.stop.resumed` *(proposed)* | resume span | Was the stop reversed? |
 | `trustabl.policy.binding` (event) | agent / sandbox root | Which signed policies were loaded? |
 
 One event per policy. Never a flattened hash, never parallel arrays: a single
@@ -237,6 +269,77 @@ _ = otellabels.MarkCatalogLaunch(span, otellabels.CatalogLaunch{EntryID: "cat_01
 	LaunchResult: otellabels.LaunchFailed})
 _ = otellabels.MarkObligation(span, otellabels.ObligationState{ObligationID: "obl_01",
 	Status: otellabels.ObligationPending, Blocking: &blocking})
+
+### Feature labels, batch A (Graduated Containment, Sandbox Assurance, Contract-Drift, Fleet Watch)
+
+Twenty-two labels from sections 2.1, 2.4, 2.5 and 2.6 of the Trustabl OTEL Labels and Rules
+Complete Collection, one thin helper per feature. They are emitted by the endpoint hooks, the
+control plane and the enforcement points on spans they already create; the agent is
+`gen_ai.agent.id`. None of them is in the attribute spec yet, so they need to be accepted there
+before they ship. Each label is written only when given; bad input is rejected only when tracing
+is on, and nothing is written when it is rejected. Ids, hashes, enums, counts and booleans only.
+
+- `trustabl.sandbox.prover_counterexample` is **not** emitted: the collection's value is a host or
+  path, which is content.
+- `trustabl.fleet.top_correlation` takes `file:<ref>` or `host:<ref>` with `<ref>` an id or hash;
+  a path or a host name is rejected.
+- `trustabl.drift.pep` takes the six `trustabl.pep` values of the collection. `trustabl.pep`
+  itself comes with the Stop Everywhere branch.
+
+```python
+mark_containment(span, agent_id="agent-7", containment_level="constrain", hook_status="enabled",
+                 goal_blocked=True)
+mark_sandbox_assurance(span, agent_id="agent-7", prover_result="unsat",
+                       tip_hash=tip_sha256, loaded_hash=loaded_sha256)
+mark_contract_drift(span, agent_id="agent-7", detected=True, pep="openshell")
+mark_fleet_watch(span, incident_id="inc_01", top_correlation="file:3fa9c2", also_exposed=4)
+```
+
+```typescript
+markContainment(span, { agentId: "agent-7", containmentLevel: "constrain", hookStatus: "enabled" });
+markSandboxAssurance(span, { agentId: "agent-7", proverResult: "unsat", tipHash, loadedHash });
+markContractDrift(span, { agentId: "agent-7", detected: true, pep: "openshell" });
+markFleetWatch(span, { incidentId: "inc_01", topCorrelation: "file:3fa9c2", alsoExposed: 4 });
+```
+
+```go
+yes := true
+_ = otellabels.MarkContainment(span, otellabels.Containment{AgentID: "agent-7",
+	ContainmentLevel: otellabels.LevelConstrain, HookStatus: otellabels.HookEnabled, GoalBlocked: &yes})
+_ = otellabels.MarkContractDrift(span, otellabels.ContractDrift{AgentID: "agent-7",
+	Detected: &yes, PEP: otellabels.DriftPepOpenShell})
+```
+
+### Stop Everywhere (pilot)
+
+Labels for one action that stops an agent at every enforcement point (PEP), emitted by the
+Console, endpoint agent, hooks or launcher on spans they already create. The stopped agent is
+`gen_ai.agent.id`. `trustabl.stop.command_id`, `.scope`, `.pep_status`, `.reversible` and
+`trustabl.pep` are the names in section 2.7 of the Complete Collection. The rows marked
+*(proposed)*, and the `trustabl.pep` values `hooks`, `agt`, `okta`, `entra`, `ad` and `ans`, are
+not in the collection and are not yet in the attribute spec: they need to be accepted before
+they ship. Ids and enums only; no content.
+
+```python
+mark_stop_command(span, command_id="stp_01", scope="instance", reversible=True,
+                  agent_id="agent-7", duration_s=4.2)
+mark_stop_pep(pep_span, command_id="stp_01", pep="hooks", status="pending",
+              reason="offline", agent_id="agent-7")
+```
+
+```typescript
+markStopCommand(span, { commandId: "stp_01", scope: "instance", reversible: true,
+                        agentId: "agent-7", durationS: 4.2 });
+markStopPep(pepSpan, { commandId: "stp_01", pep: "hooks", status: "pending",
+                       reason: "offline", agentId: "agent-7" });
+```
+
+```go
+_ = otellabels.MarkStopCommand(span, otellabels.StopCommand{CommandID: "stp_01",
+	Scope: otellabels.ScopeInstance, AgentID: "agent-7"})
+_ = otellabels.MarkStopPEP(pepSpan, otellabels.StopPepResult{CommandID: "stp_01",
+	PEP: otellabels.PepHooks, Status: otellabels.StopPending,
+	Reason: otellabels.ReasonOffline, AgentID: "agent-7"})
 ```
 
 ## What it deliberately does not do
