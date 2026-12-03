@@ -19,6 +19,28 @@
     "trustabl.expected_tools",
     "trustabl.retrieval.result_count",
     "trustabl.progress_marker",
+    "trustabl.hook.status",
+    "trustabl.policy.ceiling_hit",
+    "trustabl.unsandboxed_run",
+    "trustabl.bridge_access",
+    "trustabl.goal_blocked",
+    "trustabl.containment_level",
+    "trustabl.sandbox.proof_result",
+    "trustabl.sandbox.prover_result",
+    "trustabl.sandbox.ceiling_hit",
+    "trustabl.sandbox.tightener_proposed",
+    "trustabl.sandbox.schema_version",
+    "trustabl.sandbox.tip_hash",
+    "trustabl.sandbox.loaded_hash",
+    "trustabl.drift.detected",
+    "trustabl.drift.pep",
+    "trustabl.drift.goal",
+    "trustabl.drift.ceiling_narrowed",
+    "trustabl.fleet.incident_id",
+    "trustabl.fleet.top_correlation",
+    "trustabl.fleet.also_exposed",
+    "trustabl.fleet.blacklist_active",
+    "trustabl.fleet.correlation_rank",
     "trustabl.stop.command_id",
     "trustabl.stop.scope",
     "trustabl.stop.pep_status",
@@ -46,10 +68,41 @@
     "exit_reason": ["final_answer", "max_steps", "policy_stop", "error"],
     "binding_type": ["sandbox", "content_safety", "tool_grants", "retention", "data_security", "custom"],
     "binding_source": ["entrypoint", "inherited", "sidecar", "external"],
+    "hook_status": ["enabled", "disabled"],
+    "containment_level": ["discover", "constrain", "isolate", "graduate"],
+    "proof_result": ["pass", "fail"],
+    "prover_result": ["unsat", "sat", "unknown", "disabled"],
+    "drift_pep": ["openshell", "strands_box", "mxc", "hypershield", "gateway", "opa"],
+    "fleet_correlation_kind": ["file", "host", "class+multi-identity"],
     "stop_scope": ["instance", "class", "owner"],
     "stop_pep_status": ["acked", "failed", "pending"],
     "pep": ["openshell", "strands_box", "mxc", "hypershield", "gateway", "opa", "hooks", "agt", "okta", "entra", "ad", "ans"],
     "stop_pep_reason": ["offline", "already_disabled", "error"]
+  },
+  "feature_labels_a": {
+    "$comment": "Batch A: Graduated Containment (2.1), Sandbox Policy Assurance (2.4), Contract-Drift Alerts (2.5), Fleet Watch (2.6) of the Trustabl OTEL Labels and Rules Complete Collection, 29 Nov 2026. Names and values are the collection's, verbatim, except the one label under 'skipped'. None of this is in the attribute spec yet: it needs to be accepted there (named producer, version bump) before it ships. The agent is identified by gen_ai.agent.id, not by a trustabl.* key. IDs, hashes, enums, counts and booleans only: no content.",
+    "features": {
+      "graduated_containment": ["trustabl.hook.status", "trustabl.policy.ceiling_hit", "trustabl.unsandboxed_run", "trustabl.bridge_access", "trustabl.goal_blocked", "trustabl.containment_level"],
+      "sandbox_policy_assurance": ["trustabl.sandbox.proof_result", "trustabl.sandbox.prover_result", "trustabl.sandbox.ceiling_hit", "trustabl.sandbox.tightener_proposed", "trustabl.sandbox.schema_version", "trustabl.sandbox.tip_hash", "trustabl.sandbox.loaded_hash"],
+      "contract_drift": ["trustabl.drift.detected", "trustabl.drift.pep", "trustabl.drift.goal", "trustabl.drift.ceiling_narrowed"],
+      "fleet_watch": ["trustabl.fleet.incident_id", "trustabl.fleet.top_correlation", "trustabl.fleet.also_exposed", "trustabl.fleet.blacklist_active", "trustabl.fleet.correlation_rank"]
+    },
+    "value_formats": {
+      "trustabl.sandbox.tip_hash": "64 lowercase hex characters (sha256)",
+      "trustabl.sandbox.loaded_hash": "64 lowercase hex characters (sha256)",
+      "trustabl.sandbox.schema_version": "a version token, [A-Za-z0-9._-], 1 to 64 characters",
+      "trustabl.fleet.incident_id": "an id token, [A-Za-z0-9_.:-], 1 to 64 characters",
+      "trustabl.fleet.top_correlation": "'file:<ref>' or 'host:<ref>' where <ref> is an id or hash token [A-Za-z0-9_-], 1 to 64 characters (never a path or host name), or the literal 'class+multi-identity'",
+      "trustabl.fleet.also_exposed": "integer >= 0",
+      "trustabl.fleet.correlation_rank": "integer >= 1",
+      "trustabl.drift.pep": "the six trustabl.pep values of the collection's section 1; see 'dependencies'"
+    },
+    "dependencies": {
+      "trustabl.pep": "Defined by the Stop Everywhere labels (stop_everywhere in this file, on main). trustabl.drift.pep uses a subset of its values: the six collection values under its own enum 'drift_pep'; the six proposed Stop Everywhere values (hooks, agt, okta, entra, ad, ans) are not accepted for drift."
+    },
+    "skipped": {
+      "trustabl.sandbox.prover_counterexample": "The collection's example value is 'host/path': a host name or a filesystem path is content, not an id, hash, enum, count or boolean. Not emitted. If it is wanted, emit a hash of the violation, or an id that the Console resolves, under a new accepted name."
+    }
   },
   "stop_everywhere": {
     "$comment": "Stop Everywhere pilot. Names and values marked 'collection' are taken verbatim from section 2.7 (and the trustabl.pep row of section 1) of the Trustabl OTEL Labels and Rules Complete Collection, 29 Nov 2026. Everything under 'proposed' is NOT in that collection and needs to be accepted into the attribute spec before it ships; none of it is a settled name. The stopped agent is identified by gen_ai.agent.id, not by a trustabl.* key. IDs and enums only: no content.",

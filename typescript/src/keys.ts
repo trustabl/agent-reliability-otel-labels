@@ -95,6 +95,89 @@ export const EXIT_REASONS: ReadonlySet<string> = new Set(EXIT_REASON_VALUES);
 export const BINDING_TYPES: ReadonlySet<string> = new Set(BINDING_TYPE_VALUES);
 export const BINDING_SOURCES: ReadonlySet<string> = new Set(BINDING_SOURCE_VALUES);
 
+// Batch A: Graduated Containment, Sandbox Policy Assurance, Contract-Drift Alerts and Fleet
+// Watch. Names and values from sections 2.1, 2.4, 2.5 and 2.6 of the Trustabl OTEL Labels and
+// Rules Complete Collection. None of them is in the attribute spec yet. The agent is identified
+// by gen_ai.agent.id, not by a trustabl.* key. See spec/keys.json, "feature_labels_a".
+
+// Graduated Containment (2.1)
+/** Local: are the Level-1 hooks on (HOOK_STATUSES)? */
+export const HOOK_STATUS = "trustabl.hook.status";
+/** Local / PEP: the agent tried to exceed its policy ceiling (boolean). */
+export const POLICY_CEILING_HIT = "trustabl.policy.ceiling_hit";
+/** Local: the agent ran outside any sandbox (boolean). */
+export const UNSANDBOXED_RUN = "trustabl.unsandboxed_run";
+/** Local: the Level-3 local file bridge was used (boolean). */
+export const BRIDGE_ACCESS = "trustabl.bridge_access";
+/** Local / CP: a constrained agent could not reach a goal it could when only discovered (boolean). */
+export const GOAL_BLOCKED = "trustabl.goal_blocked";
+/** CP: current ladder position (CONTAINMENT_LEVELS, in ladder order). */
+export const CONTAINMENT_LEVEL = "trustabl.containment_level";
+
+// Sandbox Policy Assurance (2.4)
+/** CP: outcome of the least-privilege proof (PROOF_RESULTS). */
+export const SANDBOX_PROOF_RESULT = "trustabl.sandbox.proof_result";
+/** CP: outcome of the prover (PROVER_RESULTS). */
+export const SANDBOX_PROVER_RESULT = "trustabl.sandbox.prover_result";
+/** PEP: an identity or contract ceiling blocked something (boolean). */
+export const SANDBOX_CEILING_HIT = "trustabl.sandbox.ceiling_hit";
+/** CP: a narrower policy was offered (boolean). */
+export const SANDBOX_TIGHTENER_PROPOSED = "trustabl.sandbox.tightener_proposed";
+/** CP: the OpenShell / Strands / MXC schema version (a version token, 64 characters at most). */
+export const SANDBOX_SCHEMA_VERSION = "trustabl.sandbox.schema_version";
+/** CP / PEP: the Merkle-DAG tip of the compiled policy (64 lowercase hex characters). */
+export const SANDBOX_TIP_HASH = "trustabl.sandbox.tip_hash";
+/** PEP: the hash of the policy actually loaded (64 lowercase hex characters). */
+export const SANDBOX_LOADED_HASH = "trustabl.sandbox.loaded_hash";
+
+// Contract-Drift Alerts (2.5)
+/** CP / PEP: the runtime diverged from its contract (boolean). */
+export const DRIFT_DETECTED = "trustabl.drift.detected";
+/** PEP: where the drift was observed (DRIFT_PEPS). */
+export const DRIFT_PEP = "trustabl.drift.pep";
+/** CP: goal drift, distinct from contract drift (boolean). */
+export const DRIFT_GOAL = "trustabl.drift.goal";
+/** CP: an identity ceiling tightened the contract (boolean). */
+export const DRIFT_CEILING_NARROWED = "trustabl.drift.ceiling_narrowed";
+
+// Fleet Watch (2.6)
+/** CP: the correlated incident (an id). */
+export const FLEET_INCIDENT_ID = "trustabl.fleet.incident_id";
+/** CP: the highest-ranked root-cause key: "file:<ref>", "host:<ref>" or "class+multi-identity". */
+export const FLEET_TOP_CORRELATION = "trustabl.fleet.top_correlation";
+/** CP: how many other agents touched the same artifact (integer >= 0). */
+export const FLEET_ALSO_EXPOSED = "trustabl.fleet.also_exposed";
+/** CP: a temporary root-cause deny is in force (boolean). */
+export const FLEET_BLACKLIST_ACTIVE = "trustabl.fleet.blacklist_active";
+/** CP: rank among multiple correlations (integer >= 1). */
+export const FLEET_CORRELATION_RANK = "trustabl.fleet.correlation_rank";
+
+/** In ladder order, so a rule can say "at or above constrain". */
+const CONTAINMENT_LEVEL_VALUES = ["discover", "constrain", "isolate", "graduate"] as const;
+const HOOK_STATUS_VALUES = ["enabled", "disabled"] as const;
+const PROOF_RESULT_VALUES = ["pass", "fail"] as const;
+const PROVER_RESULT_VALUES = ["unsat", "sat", "unknown", "disabled"] as const;
+/**
+ * The six values of trustabl.pep in the collection's section 1. trustabl.pep itself is added by
+ * the Stop Everywhere branch, not here.
+ */
+const DRIFT_PEP_VALUES = ["openshell", "strands_box", "mxc", "hypershield", "gateway", "opa"] as const;
+const FLEET_CORRELATION_KIND_VALUES = ["file", "host", "class+multi-identity"] as const;
+
+export type ContainmentLevel = (typeof CONTAINMENT_LEVEL_VALUES)[number];
+export type HookStatus = (typeof HOOK_STATUS_VALUES)[number];
+export type ProofResult = (typeof PROOF_RESULT_VALUES)[number];
+export type ProverResult = (typeof PROVER_RESULT_VALUES)[number];
+export type DriftPep = (typeof DRIFT_PEP_VALUES)[number];
+
+export const CONTAINMENT_LEVEL_ORDER: readonly ContainmentLevel[] = CONTAINMENT_LEVEL_VALUES;
+export const CONTAINMENT_LEVELS: ReadonlySet<string> = new Set(CONTAINMENT_LEVEL_VALUES);
+export const HOOK_STATUSES: ReadonlySet<string> = new Set(HOOK_STATUS_VALUES);
+export const PROOF_RESULTS: ReadonlySet<string> = new Set(PROOF_RESULT_VALUES);
+export const PROVER_RESULTS: ReadonlySet<string> = new Set(PROVER_RESULT_VALUES);
+export const DRIFT_PEPS: ReadonlySet<string> = new Set(DRIFT_PEP_VALUES);
+export const FLEET_CORRELATION_KINDS: ReadonlySet<string> = new Set(FLEET_CORRELATION_KIND_VALUES);
+
 const STOP_SCOPE_VALUES = ["instance", "class", "owner"] as const;
 const STOP_PEP_STATUS_VALUES = ["acked", "failed", "pending"] as const;
 /**

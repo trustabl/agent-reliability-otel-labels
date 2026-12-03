@@ -10,6 +10,10 @@ from agent_reliability_otel_labels.fingerprint import canonical_fp, canonical_js
 from agent_reliability_otel_labels.authority import Binding, bind_authority
 from agent_reliability_otel_labels.run import Run, mark_expected_tools, mark_handoff, mark_run_end
 from agent_reliability_otel_labels.spans import mark_progress, mark_retrieval_span, mark_tool_span
+from agent_reliability_otel_labels.containment import mark_containment
+from agent_reliability_otel_labels.drift import mark_contract_drift
+from agent_reliability_otel_labels.fleet import mark_fleet_watch
+from agent_reliability_otel_labels.sandbox import mark_sandbox_assurance
 from agent_reliability_otel_labels.stop import (
     mark_stop_command, mark_stop_pep, mark_stop_residual, mark_stop_resumed,
 )
@@ -27,6 +31,10 @@ __all__ = [
     "mark_expected_tools",
     "mark_retrieval_span",
     "mark_progress",
+    "mark_containment",
+    "mark_sandbox_assurance",
+    "mark_contract_drift",
+    "mark_fleet_watch",
     "mark_stop_command",
     "mark_stop_pep",
     "mark_stop_residual",

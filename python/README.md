@@ -83,6 +83,28 @@ no-op, so a workload with tracing disabled is unaffected.
 | `trustabl.expected_tools` | root | Which tools was this run expected to use? Names only; omitted when none declared. |
 | `trustabl.retrieval.result_count` | retrieval spans | How many results did the lookup return? Zero is written. |
 | `trustabl.progress_marker` | tool calls | Did the task state change since the last step? A fingerprint of the state, never the state. |
+| `trustabl.hook.status` | endpoint spans | `enabled` or `disabled`: are the Level-1 hooks on? |
+| `trustabl.containment_level` | control-plane spans | `discover`, `constrain`, `isolate` or `graduate`: where on the ladder? |
+| `trustabl.policy.ceiling_hit` | endpoint / PEP spans | Did the agent try to exceed its ceiling? |
+| `trustabl.unsandboxed_run` | endpoint spans | Did the agent run outside any sandbox? |
+| `trustabl.bridge_access` | endpoint spans | Was the Level-3 local file bridge used? |
+| `trustabl.goal_blocked` | endpoint / control-plane spans | Could a constrained agent not reach a goal it could when only discovered? |
+| `trustabl.sandbox.proof_result` | control-plane spans | `pass` or `fail`: the least-privilege proof. |
+| `trustabl.sandbox.prover_result` | control-plane spans | `unsat`, `sat`, `unknown` or `disabled`: the prover. |
+| `trustabl.sandbox.ceiling_hit` | PEP spans | Did an identity or contract ceiling block something? |
+| `trustabl.sandbox.tightener_proposed` | control-plane spans | Was a narrower policy offered? |
+| `trustabl.sandbox.schema_version` | control-plane spans | Which OpenShell / Strands / MXC schema version? A version token. |
+| `trustabl.sandbox.tip_hash` | control-plane / PEP spans | sha256 of the compiled policy's Merkle-DAG tip. |
+| `trustabl.sandbox.loaded_hash` | PEP spans | sha256 of the policy actually loaded. Differs from the tip: drift. |
+| `trustabl.drift.detected` | control-plane / PEP spans | Did the runtime diverge from its contract? |
+| `trustabl.drift.pep` | PEP spans | Where was the drift seen: `openshell`, `strands_box`, `mxc`, `hypershield`, `gateway` or `opa`? |
+| `trustabl.drift.goal` | control-plane spans | Goal drift, which is not contract drift. |
+| `trustabl.drift.ceiling_narrowed` | control-plane spans | Did an identity ceiling tighten the contract? |
+| `trustabl.fleet.incident_id` | control-plane spans | Which correlated incident? An id. |
+| `trustabl.fleet.top_correlation` | control-plane spans | `file:<ref>`, `host:<ref>` or `class+multi-identity`: the top root-cause key. `<ref>` is an id or hash, never a path or host name. |
+| `trustabl.fleet.correlation_rank` | control-plane spans | Rank among several correlations (1 is the top). |
+| `trustabl.fleet.also_exposed` | control-plane spans | How many other agents touched the same artifact? Zero is written. |
+| `trustabl.fleet.blacklist_active` | control-plane spans | Is a temporary root-cause deny in force? |
 | `trustabl.stop.command_id` | stop command span | Which stop command is this? An id. |
 | `trustabl.stop.scope` | stop command span | `instance`, `class` or `owner`: how wide was the stop? |
 | `trustabl.stop.pep_status` | per-PEP span | `acked`, `failed` or `pending`: did that enforcement point stop? |
@@ -93,6 +115,10 @@ no-op, so a workload with tracing disabled is unaffected.
 | `trustabl.stop.residual_activity` *(proposed)* | a span | Did the agent act after a confirmed stop? |
 | `trustabl.stop.resumed` *(proposed)* | resume span | Was the stop reversed? |
 | `trustabl.policy.binding` (event) | agent / sandbox root | Which signed policies were loaded? |
+
+The 22 rows from `trustabl.hook.status` to `trustabl.fleet.blacklist_active` (hook, containment,
+sandbox, drift and fleet labels, before the Stop Everywhere rows) are the Complete Collection's batch A feature labels. The helpers are
+`mark_containment`, `mark_sandbox_assurance`, `mark_contract_drift` and `mark_fleet_watch`. They are not in the attribute spec yet. See the repository README.
 
 ### Stop Everywhere (pilot)
 

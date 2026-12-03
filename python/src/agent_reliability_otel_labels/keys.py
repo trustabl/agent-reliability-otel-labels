@@ -68,6 +68,74 @@ BINDING_TYPES = frozenset({
 })
 BINDING_SOURCES = frozenset({"entrypoint", "inherited", "sidecar", "external"})
 
+# Batch A: Graduated Containment, Sandbox Policy Assurance, Contract-Drift Alerts and Fleet
+# Watch. Names and values from sections 2.1, 2.4, 2.5 and 2.6 of the Trustabl OTEL Labels and
+# Rules Complete Collection. None of them is in the attribute spec yet. The agent is identified by
+# gen_ai.agent.id, not by a trustabl.* key. See spec/keys.json, "feature_labels_a".
+
+# Graduated Containment (2.1)
+#: Local: are the Level-1 hooks on (enum HOOK_STATUSES)?
+HOOK_STATUS = "trustabl.hook.status"
+#: Local / PEP: the agent tried to exceed its policy ceiling (boolean).
+POLICY_CEILING_HIT = "trustabl.policy.ceiling_hit"
+#: Local: the agent ran outside any sandbox (boolean).
+UNSANDBOXED_RUN = "trustabl.unsandboxed_run"
+#: Local: the Level-3 local file bridge was used (boolean).
+BRIDGE_ACCESS = "trustabl.bridge_access"
+#: Local / CP: a constrained agent could not reach a goal it could when only discovered (boolean).
+GOAL_BLOCKED = "trustabl.goal_blocked"
+#: CP: current ladder position (enum CONTAINMENT_LEVELS, in ladder order).
+CONTAINMENT_LEVEL = "trustabl.containment_level"
+
+# Sandbox Policy Assurance (2.4)
+#: CP: outcome of the least-privilege proof (enum PROOF_RESULTS).
+SANDBOX_PROOF_RESULT = "trustabl.sandbox.proof_result"
+#: CP: outcome of the prover (enum PROVER_RESULTS).
+SANDBOX_PROVER_RESULT = "trustabl.sandbox.prover_result"
+#: PEP: an identity or contract ceiling blocked something (boolean).
+SANDBOX_CEILING_HIT = "trustabl.sandbox.ceiling_hit"
+#: CP: a narrower policy was offered (boolean).
+SANDBOX_TIGHTENER_PROPOSED = "trustabl.sandbox.tightener_proposed"
+#: CP: the OpenShell / Strands / MXC schema version (a version token, 64 characters at most).
+SANDBOX_SCHEMA_VERSION = "trustabl.sandbox.schema_version"
+#: CP / PEP: the Merkle-DAG tip of the compiled policy (64 lowercase hex characters).
+SANDBOX_TIP_HASH = "trustabl.sandbox.tip_hash"
+#: PEP: the hash of the policy actually loaded (64 lowercase hex characters).
+SANDBOX_LOADED_HASH = "trustabl.sandbox.loaded_hash"
+
+# Contract-Drift Alerts (2.5)
+#: CP / PEP: the runtime diverged from its contract (boolean).
+DRIFT_DETECTED = "trustabl.drift.detected"
+#: PEP: where the drift was observed (enum DRIFT_PEPS).
+DRIFT_PEP = "trustabl.drift.pep"
+#: CP: goal drift, distinct from contract drift (boolean).
+DRIFT_GOAL = "trustabl.drift.goal"
+#: CP: an identity ceiling tightened the contract (boolean).
+DRIFT_CEILING_NARROWED = "trustabl.drift.ceiling_narrowed"
+
+# Fleet Watch (2.6)
+#: CP: the correlated incident (an id).
+FLEET_INCIDENT_ID = "trustabl.fleet.incident_id"
+#: CP: the highest-ranked root-cause key: "file:<ref>", "host:<ref>" or "class+multi-identity".
+FLEET_TOP_CORRELATION = "trustabl.fleet.top_correlation"
+#: CP: how many other agents touched the same artifact (integer >= 0).
+FLEET_ALSO_EXPOSED = "trustabl.fleet.also_exposed"
+#: CP: a temporary root-cause deny is in force (boolean).
+FLEET_BLACKLIST_ACTIVE = "trustabl.fleet.blacklist_active"
+#: CP: rank among multiple correlations (integer >= 1).
+FLEET_CORRELATION_RANK = "trustabl.fleet.correlation_rank"
+
+HOOK_STATUSES = frozenset({"enabled", "disabled"})
+#: In ladder order; keep as a tuple so a rule can say "at or above constrain".
+CONTAINMENT_LEVEL_ORDER = ("discover", "constrain", "isolate", "graduate")
+CONTAINMENT_LEVELS = frozenset(CONTAINMENT_LEVEL_ORDER)
+PROOF_RESULTS = frozenset({"pass", "fail"})
+PROVER_RESULTS = frozenset({"unsat", "sat", "unknown", "disabled"})
+#: The six values of trustabl.pep in the collection's section 1. trustabl.pep itself is added
+#: by the Stop Everywhere branch, not here.
+DRIFT_PEPS = frozenset({"openshell", "strands_box", "mxc", "hypershield", "gateway", "opa"})
+FLEET_CORRELATION_KINDS = frozenset({"file", "host", "class+multi-identity"})
+
 STOP_SCOPES = frozenset({"instance", "class", "owner"})
 STOP_PEP_STATUSES = frozenset({"acked", "failed", "pending"})
 #: The first six are the collection's. hooks, agt, okta, entra, ad and ans are

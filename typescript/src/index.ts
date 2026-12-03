@@ -10,9 +10,14 @@ export * as keys from "./keys.js";
 export type {
   BindingSource,
   BindingType,
+  ContainmentLevel,
+  DriftPep,
   ErrorClass,
   ExitReason,
+  HookStatus,
   Pep,
+  ProofResult,
+  ProverResult,
   SideEffect,
   StopPepReason,
   StopPepStatus,
@@ -31,6 +36,11 @@ export {
 
 export { type Binding, bindAuthority } from "./authority.js";
 export { Run, markExpectedTools, markHandoff, markRunEnd } from "./run.js";
+
+export { type ContainmentOptions, markContainment } from "./containment.js";
+export { type ContractDriftOptions, markContractDrift } from "./drift.js";
+export { type FleetWatchOptions, markFleetWatch } from "./fleet.js";
+export { markSandboxAssurance, type SandboxAssuranceOptions } from "./sandbox.js";
 
 export {
   markStopCommand,
