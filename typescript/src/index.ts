@@ -14,9 +14,26 @@ export type {
   DataAction,
   DataRoutingTarget,
   DataSource,
+  BudgetMeter,
+  BudgetResponse,
+  CatalogGrantType,
+  CatalogLaunchResult,
+  CompanyPolicyEnforcement,
+  CompanyPolicyStage,
+  ObligationStatus,
+  ObligationTrigger,
+  ContainmentLevel,
+  DriftPep,
   ErrorClass,
   ExitReason,
+  HookStatus,
+  Pep,
+  ProofResult,
+  ProverResult,
   SideEffect,
+  StopPepReason,
+  StopPepStatus,
+  StopScope,
 } from "./keys.js";
 
 export { CanonicalizationError, canonicalFp, canonicalJson, stripVolatile } from "./canonical.js";
@@ -44,3 +61,30 @@ export {
   type DigitalTwinOptions,
   type TemplateBindingOptions,
 } from "./evidence.js";
+
+export {
+  markBudget,
+  markCatalogLaunch,
+  markCompanyPolicy,
+  markObligation,
+  markSpend,
+  type BudgetOptions,
+  type CatalogLaunchOptions,
+  type CompanyPolicyOptions,
+  type ObligationOptions,
+  type SpendOptions,
+} from "./governance.js";
+
+export { type ContainmentOptions, markContainment } from "./containment.js";
+export { type ContractDriftOptions, markContractDrift } from "./drift.js";
+export { type FleetWatchOptions, markFleetWatch } from "./fleet.js";
+export { markSandboxAssurance, type SandboxAssuranceOptions } from "./sandbox.js";
+
+export {
+  markStopCommand,
+  markStopPep,
+  markStopResidual,
+  markStopResumed,
+  type StopCommandOptions,
+  type StopPepOptions,
+} from "./stop.js";
