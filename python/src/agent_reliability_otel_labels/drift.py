@@ -5,7 +5,7 @@ Nothing here starts a span. The agent is identified by gen_ai.agent.id (the `age
 Booleans and an enum only. Names are from section 2.5 of the Complete Collection.
 
 `pep` takes the six values of trustabl.pep in the collection's section 1 (openshell, strands_box,
-mxc, hypershield, gateway, opa). trustabl.pep itself is added by the Stop Everywhere branch.
+mxc, hypershield, gateway, opa). trustabl.pep itself is defined by the Stop Everywhere labels.
 """
 
 from agent_reliability_otel_labels import keys

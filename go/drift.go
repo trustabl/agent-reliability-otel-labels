@@ -7,7 +7,7 @@ package otellabels
 // Booleans and an enum only. Names are from section 2.5 of the Complete Collection.
 //
 // PEP takes the six values of trustabl.pep in the collection's section 1. trustabl.pep itself is
-// added by the Stop Everywhere branch.
+// defined by the Stop Everywhere labels.
 
 import (
 	"errors"

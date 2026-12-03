@@ -162,6 +162,33 @@ root.End()
 | `trustabl.expected_tools` | root | Which tools was this run expected to use? Names only; omitted when none declared. |
 | `trustabl.retrieval.result_count` | retrieval spans | How many results did the lookup return? Zero is written. |
 | `trustabl.progress_marker` | tool calls | Did the task state change since the last step? A fingerprint of the state, never the state. |
+| `trustabl.cot.present` | a span | Was a chain of thought emitted? |
+| `trustabl.cot.faithfulness_score` | a span | Behavioral faithfulness, 0 to 1. Zero is written. |
+| `trustabl.cot.causal_load_bearing_pct` | a span | White-box measurement of how much the answer depends on the CoT, 0 to 100. |
+| `trustabl.cot.early_answer` | a span | Was the answer settled before the reasoning ended? |
+| `trustabl.cot.verifier_result` | a span | `pass` or `fail`: the probe or symbolic verifier. |
+| `trustabl.ebte.finding_id` | a span | Which qualitative finding? An id. |
+| `trustabl.composition_risk.annotation` | a span | An emergent-risk tag, lower snake case, such as `authority_leakage`. |
+| `trustabl.twin.run_id` | a span | Which Digital Twin execution? An id. |
+| `trustabl.twin.expansion_count` | a span | Unauthorized joints the twin found. Zero is written. |
+| `trustabl.twin.utility_delta_pct` | a span | Task-success change in percent; negative when it fell. |
+| `trustabl.rsi.iteration` | a span | The RSI loop count. |
+| `trustabl.rsi.accepted` | a span | Clean bill of health? |
+| `trustabl.template.id` | a span | Which Parameterized Template? An id. |
+| `trustabl.template.version` | a span | Which version at bind? An id. |
+| `trustabl.specialization.hash` | a span | sha256 of the canonical specialization bundle. |
+| `trustabl.specialization.build_time` | a span | `true` pinned at build, `false` pinned at launch. |
+| `trustabl.exception.clause_id` | a span | Which explicit exception clause applied? An id. |
+| `trustabl.data.detected_entity` | a span | A standard entity class (`US_SSN`), or `custom:` and a 16-hex fingerprint of a customer-defined entity name. Never the name, never the value. |
+| `trustabl.data.action` | a span | `mask`, `redact`, `block` or `route_local`. |
+| `trustabl.data.routing_target` | a span | `local_model` or `public`: where the model call went. |
+| `trustabl.data.confidence` | a span | Detection confidence, 0 to 1. |
+| `trustabl.data.source` | a span | `presidio`, `purview` or `schema`: where the label came from. |
+| `trustabl.attestation.jti` | a span | Revocation id of a cross-org attestation. An id. |
+| `trustabl.attestation.constraints_hash` | a span | sha256 of the disclosed bounds. |
+| `trustabl.handoff.mode` | a span | The boundary stop, lower snake case, such as `threshold`. Not `trustabl.handoff_id`. |
+| `trustabl.good_citizen.policy_hash` | a span | sha256 of the pinned provider terms. |
+| `trustabl.confirmation.hitl` | a span | Did the private-key step require a human in the loop? |
 | `trustabl.company_policy.version` | a span | Which Company Policy version was live? An id. |
 | `trustabl.company_policy.hash` | a span | sha256 of the live policy, for drift detection. |
 | `trustabl.company_policy.rule_id` | a span | Which policy rule fired? An id. |
@@ -228,6 +255,58 @@ root.End()
 One event per policy. Never a flattened hash, never parallel arrays: a single
 combined hash reports a content policy as present when only the sandbox loaded.
 
+### CoT Evidence, Digital Twin, Parameterized Templates, Data-Aware Policy, Handshake (batch C)
+
+Labels for five control-plane and PEP features. Every name and enum value is the one in sections
+2.12 to 2.15 and 2.17 of the Trustabl OTEL Labels and Rules Complete Collection (29 Nov 2026);
+none is proposed or renamed. The agent is `gen_ai.agent.id`. Ids, hashes, enums, numbers and
+booleans only: no chain-of-thought text, no detected values, no policy text. An id is 1 to 64
+characters with no whitespace; a hash is a lowercase sha256 hex digest; `trustabl.data.detected_entity`
+is a standard entity class (`US_SSN`), or `custom:` and a 16-hex fingerprint of a customer-defined
+entity name, never the name itself and never the value found: pass the name as `custom_entity` /
+`customEntity` / `CustomEntity` and the helper hashes it (same fingerprint style as the tool
+labels, so the same name gives the same value in every binding; the collection's
+`custom:Project-Phoenix` becomes `custom:686ec63de4bdd4c1`). A `custom:` string passed as the
+standard class is refused. `trustabl.composition_risk.annotation` and `trustabl.handoff.mode` are lower snake case tags
+(the collection gives one example of each and no closed list). A label you do not pass is not
+written; zero and `false` are real answers and are written. None of these keys is in the spec's
+`not_emitted_here` list, and no helper writes `trustabl.agent_id`.
+
+```python
+mark_cot_evidence(span, present=True, faithfulness_score=0.42, causal_load_bearing_pct=18,
+                  verifier_result="fail", agent_id="agent-7")
+mark_digital_twin(span, run_id="twin_01", expansion_count=3, utility_delta_pct=-7,
+                  rsi_iteration=4, rsi_accepted=False)
+mark_template_binding(span, template_id="tpl_01", version="v3", build_time=True)
+mark_data_policy(span, detected_entity="US_SSN", action="mask", routing_target="local_model",
+                 confidence=0.91, source="presidio")
+mark_data_policy(span, custom_entity="Project-Phoenix", action="block")  # writes custom:<hash>
+mark_attestation(span, jti="jti_01", handoff_mode="threshold", confirmation_hitl=True)
+```
+
+```typescript
+markCotEvidence(span, { present: true, faithfulnessScore: 0.42, causalLoadBearingPct: 18,
+                        verifierResult: "fail", agentId: "agent-7" });
+markDigitalTwin(span, { runId: "twin_01", expansionCount: 3, utilityDeltaPct: -7,
+                        rsiIteration: 4, rsiAccepted: false });
+markTemplateBinding(span, { templateId: "tpl_01", version: "v3", buildTime: true });
+markDataPolicy(span, { detectedEntity: "US_SSN", action: "mask", routingTarget: "local_model",
+                       confidence: 0.91, source: "presidio" });
+markAttestation(span, { jti: "jti_01", handoffMode: "threshold", confirmationHitl: true });
+```
+
+```go
+present, score, count, hitl := true, 0.42, 3, true
+_ = otellabels.MarkCotEvidence(span, otellabels.CotEvidence{Present: &present,
+	FaithfulnessScore: &score, VerifierResult: otellabels.CotVerifierFail})
+_ = otellabels.MarkDigitalTwin(span, otellabels.DigitalTwin{RunID: "twin_01", ExpansionCount: &count})
+_ = otellabels.MarkTemplateBinding(span, otellabels.TemplateBinding{TemplateID: "tpl_01", Version: "v3"})
+_ = otellabels.MarkDataPolicy(span, otellabels.DataPolicy{DetectedEntity: "US_SSN",
+	Action: otellabels.DataActionMask, RoutingTarget: otellabels.RouteLocalModel})
+_ = otellabels.MarkAttestation(span, otellabels.Attestation{JTI: "jti_01",
+	HandoffMode: "threshold", ConfirmationHitl: &hitl})
+```
+
 ### Company Policy, Budget, Spending, Catalog, Obligations (batch B)
 
 Labels for four control-plane features, emitted by the Console or control plane on spans it
@@ -284,7 +363,7 @@ is on, and nothing is written when it is rejected. Ids, hashes, enums, counts an
 - `trustabl.fleet.top_correlation` takes `file:<ref>` or `host:<ref>` with `<ref>` an id or hash;
   a path or a host name is rejected.
 - `trustabl.drift.pep` takes the six `trustabl.pep` values of the collection. `trustabl.pep`
-  itself comes with the Stop Everywhere branch.
+  itself is defined by the Stop Everywhere labels (below).
 
 ```python
 mark_containment(span, agent_id="agent-7", containment_level="constrain", hook_status="enabled",
@@ -383,7 +462,7 @@ spec addition when this ships.
 
 | Binding | State |
 |---|---|
-| Python | implemented, 159 tests |
+| Python | implemented, 321 tests |
 | TypeScript | implemented; run against a real Vercel AI SDK agent with a scripted model |
 | Go | implemented; run against a real Google ADK agent with a scripted model |
 

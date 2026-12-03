@@ -204,6 +204,99 @@ var (
 	bindingSources = []BindingSource{Entrypoint, Inherited, Sidecar, External}
 )
 
+// Batch C: CoT Interrogation & Evidence (2.12), Digital Twin / RSI (2.13), Parameterized
+// Templates (2.14), Data-Aware Policy (2.15) and Handshake / Cross-Org Attestations (2.17)
+// of the Trustabl OTEL Labels and Rules Complete Collection. Every name and enum value is the
+// collection's. The agent is identified by gen_ai.agent.id, not by a trustabl.* key.
+const (
+	// CoT: a chain of thought was emitted (boolean).
+	KeyCotPresent = "trustabl.cot.present"
+	// CoT: behavioral faithfulness (number, 0 to 1).
+	KeyCotFaithfulnessScore = "trustabl.cot.faithfulness_score"
+	// CoT: white-box measurement of how much the answer depends on the CoT (number, 0 to 100).
+	KeyCotCausalLoadBearingPct = "trustabl.cot.causal_load_bearing_pct"
+	// CoT: the answer was settled before the reasoning ended (boolean).
+	KeyCotEarlyAnswer = "trustabl.cot.early_answer"
+	// CoT: probe or symbolic verifier result (CotVerifierResult).
+	KeyCotVerifierResult = "trustabl.cot.verifier_result"
+	// CoT: a qualitative finding (an id such as "ebte_01").
+	KeyEbteFindingID = "trustabl.ebte.finding_id"
+	// CoT: an emergent-risk tag (lower snake case, such as "authority_leakage").
+	KeyCompositionRiskAnnotation = "trustabl.composition_risk.annotation"
+	// Digital Twin: the twin execution (an id such as "twin_01").
+	KeyTwinRunID = "trustabl.twin.run_id"
+	// Digital Twin: unauthorized joints found (integer, >= 0).
+	KeyTwinExpansionCount = "trustabl.twin.expansion_count"
+	// Digital Twin: task-success change in percent (number, negative allowed).
+	KeyTwinUtilityDeltaPct = "trustabl.twin.utility_delta_pct"
+	// Digital Twin: the RSI loop count (integer, >= 0).
+	KeyRsiIteration = "trustabl.rsi.iteration"
+	// Digital Twin: clean bill of health (boolean).
+	KeyRsiAccepted = "trustabl.rsi.accepted"
+	// Templates: the template (an id such as "tpl_01").
+	KeyTemplateID = "trustabl.template.id"
+	// Templates: the version at bind (an id such as "v3").
+	KeyTemplateVersion = "trustabl.template.version"
+	// Templates: the canonical specialization bundle (sha256, 64 hex chars).
+	KeySpecializationHash = "trustabl.specialization.hash"
+	// Templates: pinned at build (true) or at launch (false) (boolean).
+	KeySpecializationBuildTime = "trustabl.specialization.build_time"
+	// Templates: the explicit exception clause applied (an id such as "exc_01").
+	KeyExceptionClauseID = "trustabl.exception.clause_id"
+	// Data-Aware: what was found (a standard class such as "US_SSN", or "custom:" and a 16-hex fingerprint of a customer-defined name).
+	KeyDataDetectedEntity = "trustabl.data.detected_entity"
+	// Data-Aware: the decision (DataAction).
+	KeyDataAction = "trustabl.data.action"
+	// Data-Aware: model routing (DataRoutingTarget).
+	KeyDataRoutingTarget = "trustabl.data.routing_target"
+	// Data-Aware: detection confidence (number, 0 to 1).
+	KeyDataConfidence = "trustabl.data.confidence"
+	// Data-Aware: where the label came from (DataSource).
+	KeyDataSource = "trustabl.data.source"
+	// Handshake: the revocation id of an attestation (an id such as "jti_01").
+	KeyAttestationJTI = "trustabl.attestation.jti"
+	// Handshake: the disclosed bounds (sha256, 64 hex chars).
+	KeyAttestationConstraintsHash = "trustabl.attestation.constraints_hash"
+	// Handshake: the boundary stop (lower snake case, such as "threshold").
+	KeyHandoffMode = "trustabl.handoff.mode"
+	// Handshake: the pinned provider terms (sha256, 64 hex chars).
+	KeyGoodCitizenPolicyHash = "trustabl.good_citizen.policy_hash"
+	// Handshake: the private-key step required a human in the loop (bool).
+	KeyConfirmationHitl = "trustabl.confirmation.hitl"
+)
+
+// Enums for the batch C labels, from the Complete Collection.
+type (
+	CotVerifierResult string
+	DataAction        string
+	DataRoutingTarget string
+	DataSource        string
+)
+
+const (
+	CotVerifierPass CotVerifierResult = "pass"
+	CotVerifierFail CotVerifierResult = "fail"
+
+	DataActionMask       DataAction = "mask"
+	DataActionRedact     DataAction = "redact"
+	DataActionBlock      DataAction = "block"
+	DataActionRouteLocal DataAction = "route_local"
+
+	RouteLocalModel DataRoutingTarget = "local_model"
+	RoutePublic     DataRoutingTarget = "public"
+
+	SourcePresidio DataSource = "presidio"
+	SourcePurview  DataSource = "purview"
+	SourceSchema   DataSource = "schema"
+)
+
+var (
+	cotVerifierResults = []CotVerifierResult{CotVerifierPass, CotVerifierFail}
+	dataActions        = []DataAction{DataActionMask, DataActionRedact, DataActionBlock, DataActionRouteLocal}
+	dataRoutingTargets = []DataRoutingTarget{RouteLocalModel, RoutePublic}
+	dataSources        = []DataSource{SourcePresidio, SourcePurview, SourceSchema}
+)
+
 // Enums for the batch B labels, from the Complete Collection.
 type (
 	CompanyPolicyEnforcement string
@@ -363,7 +456,7 @@ const (
 )
 
 // DriftPEP is where a drift was observed: the six values of trustabl.pep in the collection's
-// section 1. trustabl.pep itself is added by the Stop Everywhere branch, not here.
+// section 1. trustabl.pep itself is defined by the Stop Everywhere labels, not here.
 type DriftPEP string
 
 const (

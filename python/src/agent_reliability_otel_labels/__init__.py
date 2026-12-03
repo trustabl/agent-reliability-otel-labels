@@ -8,6 +8,10 @@ instrumented for any of this to do anything.
 from agent_reliability_otel_labels import keys
 from agent_reliability_otel_labels.fingerprint import canonical_fp, canonical_json, strip_volatile
 from agent_reliability_otel_labels.authority import Binding, bind_authority
+from agent_reliability_otel_labels.evidence import (
+    mark_attestation, mark_cot_evidence, mark_data_policy, mark_digital_twin,
+    mark_template_binding,
+)
 from agent_reliability_otel_labels.governance import (
     mark_budget, mark_catalog_launch, mark_company_policy, mark_obligation, mark_spend,
 )
@@ -34,6 +38,11 @@ __all__ = [
     "mark_expected_tools",
     "mark_retrieval_span",
     "mark_progress",
+    "mark_cot_evidence",
+    "mark_digital_twin",
+    "mark_template_binding",
+    "mark_data_policy",
+    "mark_attestation",
     "mark_company_policy",
     "mark_budget",
     "mark_spend",

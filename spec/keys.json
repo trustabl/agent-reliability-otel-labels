@@ -19,6 +19,33 @@
     "trustabl.expected_tools",
     "trustabl.retrieval.result_count",
     "trustabl.progress_marker",
+    "trustabl.cot.present",
+    "trustabl.cot.faithfulness_score",
+    "trustabl.cot.causal_load_bearing_pct",
+    "trustabl.cot.early_answer",
+    "trustabl.cot.verifier_result",
+    "trustabl.ebte.finding_id",
+    "trustabl.composition_risk.annotation",
+    "trustabl.twin.run_id",
+    "trustabl.twin.expansion_count",
+    "trustabl.twin.utility_delta_pct",
+    "trustabl.rsi.iteration",
+    "trustabl.rsi.accepted",
+    "trustabl.template.id",
+    "trustabl.template.version",
+    "trustabl.specialization.hash",
+    "trustabl.specialization.build_time",
+    "trustabl.exception.clause_id",
+    "trustabl.data.detected_entity",
+    "trustabl.data.action",
+    "trustabl.data.routing_target",
+    "trustabl.data.confidence",
+    "trustabl.data.source",
+    "trustabl.attestation.jti",
+    "trustabl.attestation.constraints_hash",
+    "trustabl.handoff.mode",
+    "trustabl.good_citizen.policy_hash",
+    "trustabl.confirmation.hitl",
     "trustabl.company_policy.version",
     "trustabl.company_policy.hash",
     "trustabl.company_policy.rule_id",
@@ -114,7 +141,11 @@
     "stop_scope": ["instance", "class", "owner"],
     "stop_pep_status": ["acked", "failed", "pending"],
     "pep": ["openshell", "strands_box", "mxc", "hypershield", "gateway", "opa", "hooks", "agt", "okta", "entra", "ad", "ans"],
-    "stop_pep_reason": ["offline", "already_disabled", "error"]
+    "stop_pep_reason": ["offline", "already_disabled", "error"],
+    "cot_verifier_result": ["pass", "fail"],
+    "data_action": ["mask", "redact", "block", "route_local"],
+    "data_routing_target": ["local_model", "public"],
+    "data_source": ["presidio", "purview", "schema"]
   },
   "feature_labels_b": {
     "$comment": "Batch B: Company Policy (2.3), Budget Policy + Spending Controls (2.9), Agent Catalog (2.11) and Obligations (2.16). Every name and enum value is taken verbatim from those sections of the Trustabl OTEL Labels and Rules Complete Collection, 29 Nov 2026; nothing here is proposed. The agent is identified by gen_ai.agent.id, not by a trustabl.* key. IDs, hashes, enums, numbers and booleans only: no content. The collection gives money amounts (wallet_delta, slush_allocated, residual_returned) with no currency; they are plain numbers, unit decided by the Console.",
@@ -172,6 +203,36 @@
         "ad": "brief: Active Directory account or group (matches identity.binding_kind value 'ad')",
         "ans": "brief: ANS peer allow-list"
       }
+    }
+  },
+  "feature_labels_c": {
+    "$comment": "Batch C: CoT Interrogation & Evidence (2.12), Digital Twin / RSI (2.13), Parameterized Templates (2.14), Data-Aware Policy (2.15) and Handshake / Cross-Org Attestations (2.17). Every name and enum value is taken verbatim from those sections of the Trustabl OTEL Labels and Rules Complete Collection, 29 Nov 2026; nothing here is proposed or renamed. The agent is identified by gen_ai.agent.id, not by a trustabl.* key. IDs, hashes, enums, numbers and booleans only: no content (no chain-of-thought text, no entity values, no customer-defined entity names, no prompts). None of these keys is in not_emitted_here.",
+    "cot": ["trustabl.cot.present", "trustabl.cot.faithfulness_score", "trustabl.cot.causal_load_bearing_pct", "trustabl.cot.early_answer", "trustabl.cot.verifier_result", "trustabl.ebte.finding_id", "trustabl.composition_risk.annotation"],
+    "twin": ["trustabl.twin.run_id", "trustabl.twin.expansion_count", "trustabl.twin.utility_delta_pct", "trustabl.rsi.iteration", "trustabl.rsi.accepted"],
+    "template": ["trustabl.template.id", "trustabl.template.version", "trustabl.specialization.hash", "trustabl.specialization.build_time", "trustabl.exception.clause_id"],
+    "data": ["trustabl.data.detected_entity", "trustabl.data.action", "trustabl.data.routing_target", "trustabl.data.confidence", "trustabl.data.source"],
+    "attestation": ["trustabl.attestation.jti", "trustabl.attestation.constraints_hash", "trustabl.handoff.mode", "trustabl.good_citizen.policy_hash", "trustabl.confirmation.hitl"],
+    "formats": {
+      "trustabl.cot.faithfulness_score": "number, 0 to 1",
+      "trustabl.cot.causal_load_bearing_pct": "number, 0 to 100",
+      "trustabl.twin.expansion_count": "integer >= 0",
+      "trustabl.twin.utility_delta_pct": "finite number, negative allowed (task success fell)",
+      "trustabl.rsi.iteration": "integer >= 0",
+      "trustabl.data.confidence": "number, 0 to 1",
+      "trustabl.data.detected_entity": "a standard entity class in upper snake case (US_SSN), or 'custom:' plus a 16-hex fingerprint of the customer-defined entity name (the same sha256-of-RFC-8785-JCS style as the tool fingerprints, over the name as a JSON string, first 16 hex chars). The name itself is never written, so the collection's example custom:Project-Phoenix is emitted as custom:686ec63de4bdd4c1; the same name always gives the same value. Never the value found.",
+      "trustabl.composition_risk.annotation": "lower snake case tag, 64 chars max. The collection gives one example (authority_leakage) and no closed list, so it is a token, not an enum.",
+      "trustabl.handoff.mode": "lower snake case tag, 64 chars max. The collection gives one value (threshold) and no closed list, so it is a token, not an enum.",
+      "trustabl.cot.present / trustabl.cot.early_answer / trustabl.rsi.accepted / trustabl.specialization.build_time / trustabl.confirmation.hitl": "boolean",
+      "trustabl.specialization.hash / trustabl.attestation.constraints_hash / trustabl.good_citizen.policy_hash": "sha256, 64 lowercase hex chars",
+      "ids (ebte.finding_id, twin.run_id, template.id, template.version, exception.clause_id, attestation.jti)": "1-64 chars: letters, digits, _ . : / -"
+    },
+    "reused": {
+      "trustabl.handoff_id": "already on main (run handoff). trustabl.handoff.mode is a different key: the Handshake boundary stop, not the run hand-off id."
+    },
+    "skipped": {},
+    "not_in_this_batch": {
+      "trustabl.evidence_handle": "section 1 cross-cutting label (CoT Evidence, Obligations, Handshake), not a section 2.12 or 2.17 row; left to the cross-cutting slice.",
+      "trustabl.console_link": "section 1 cross-cutting label."
     }
   },
   "fingerprint": {

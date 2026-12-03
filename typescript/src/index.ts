@@ -10,6 +10,10 @@ export * as keys from "./keys.js";
 export type {
   BindingSource,
   BindingType,
+  CotVerifierResult,
+  DataAction,
+  DataRoutingTarget,
+  DataSource,
   BudgetMeter,
   BudgetResponse,
   CatalogGrantType,
@@ -44,6 +48,19 @@ export {
 
 export { type Binding, bindAuthority } from "./authority.js";
 export { Run, markExpectedTools, markHandoff, markRunEnd } from "./run.js";
+
+export {
+  markAttestation,
+  markCotEvidence,
+  markDataPolicy,
+  markDigitalTwin,
+  markTemplateBinding,
+  type AttestationOptions,
+  type CotEvidenceOptions,
+  type DataPolicyOptions,
+  type DigitalTwinOptions,
+  type TemplateBindingOptions,
+} from "./evidence.js";
 
 export {
   markBudget,
