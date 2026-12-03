@@ -98,7 +98,7 @@
       "trustabl.drift.pep": "the six trustabl.pep values of the collection's section 1; see 'dependencies'"
     },
     "dependencies": {
-      "trustabl.pep": "Not added here. It is added by the Stop Everywhere branch (feat/stop-everywhere-labels). trustabl.drift.pep uses the same six values under its own enum 'drift_pep'; once that branch merges, the two enums should be reconciled (drift_pep := the collection's six pep values)."
+      "trustabl.pep": "Defined by the Stop Everywhere labels (stop_everywhere in this file, on main). trustabl.drift.pep uses a subset of its values: the six collection values under its own enum 'drift_pep'; the six proposed Stop Everywhere values (hooks, agt, okta, entra, ad, ans) are not accepted for drift."
     },
     "skipped": {
       "trustabl.sandbox.prover_counterexample": "The collection's example value is 'host/path': a host name or a filesystem path is content, not an id, hash, enum, count or boolean. Not emitted. If it is wanted, emit a hash of the violation, or an id that the Console resolves, under a new accepted name."

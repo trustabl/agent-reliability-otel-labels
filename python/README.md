@@ -116,8 +116,8 @@ no-op, so a workload with tracing disabled is unaffected.
 | `trustabl.stop.resumed` *(proposed)* | resume span | Was the stop reversed? |
 | `trustabl.policy.binding` (event) | agent / sandbox root | Which signed policies were loaded? |
 
-The 22 rows after `trustabl.progress_marker` (hook, containment, sandbox, drift and fleet
-labels) are the Complete Collection's batch A feature labels. The helpers are
+The 22 rows from `trustabl.hook.status` to `trustabl.fleet.blacklist_active` (hook, containment,
+sandbox, drift and fleet labels, before the Stop Everywhere rows) are the Complete Collection's batch A feature labels. The helpers are
 `mark_containment`, `mark_sandbox_assurance`, `mark_contract_drift` and `mark_fleet_watch`. They are not in the attribute spec yet. See the repository README.
 
 ### Stop Everywhere (pilot)
