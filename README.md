@@ -232,6 +232,35 @@ These labels say that a model reasoned and which text it produced. They do not
 say the reasoning was faithful: `present` means reasoning occurred, not that it
 caused the answer.
 
+## Label a Guard decision
+
+If you ask Trustabl Guard's OWASP ACS Guardian before each tool call, its answer
+carries a `trustabl_constraint` object. Copy it onto the tool call's span:
+
+```python
+with tracer.start_as_current_span("execute_tool") as span:
+    answer = guardian.check(tool_call)
+    mark_constraint(span, answer.get("trustabl_constraint"))
+```
+
+```typescript
+markConstraint(span, answer.trustabl_constraint);
+```
+
+```go
+otellabels.MarkConstraint(span, answer.TrustablConstraint)
+```
+
+Pass the object as you received it. Only the three keys below are copied, and
+only with a value the spec defines; anything else is dropped without an error,
+because the answer comes from another process. Nothing is written without a
+valid decision, and the first decision on a span stands. Never fill in a missing
+`trustabl.constraint.kind` yourself: missing means no check examined the call,
+and the runtime rules read exactly that.
+
+These keys were added in attribute spec 1.6. They match what the runtime rules
+`constraint_hit`, `denied_then_answered` and `irreversible_unguarded` read.
+
 ## What it writes
 
 | Attribute | On | Answers |
@@ -378,6 +407,9 @@ caused the answer.
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |
+| `trustabl.constraint.decision` | tool calls | `allow`, `deny` or `approve`, from Guard's answer. Spec 1.6. |
+| `trustabl.constraint.kind` | tool calls | `tool_class` or `sandbox`: which check covered the call. Omitted when no check examined it. Spec 1.6. |
+| `trustabl.constraint.reason_code` | tool calls | `GRANT_MISSING` or `CEILING`, when Guard said why. Spec 1.6. |
 
 One event per policy. Never a flattened hash, never parallel arrays: a single
 combined hash reports a content policy as present when only the sandbox loaded.

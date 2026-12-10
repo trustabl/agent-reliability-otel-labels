@@ -8,7 +8,8 @@ metadata, not content" position is void - so this is a test, not a convention.
 import json
 
 from agent_reliability_otel_labels import (
-    Binding, Run, bind_authority, canonical_fp, keys, mark_reasoning, mark_run_end, mark_tool_span,
+    Binding, Run, bind_authority, canonical_fp, keys, mark_constraint, mark_reasoning, mark_run_end,
+    mark_tool_span,
 )
 
 SECRET = "patient Jane Doe, SSN 123-45-6789, diagnosis withheld"
@@ -69,6 +70,8 @@ def test_every_attribute_we_write_is_bounded_in_length(tracing):
         mark_tool_span(span, args={"blob": "x" * 50_000}, result={"blob": "y" * 50_000},
                        attempt=1, side_effect="read", step_index=0)
         mark_reasoning(span, text="z" * 50_000, mode="explicit_cot")
+        mark_constraint(span, {keys.CONSTRAINT_DECISION: "deny", keys.CONSTRAINT_KIND: "sandbox",
+                               keys.CONSTRAINT_REASON_CODE: "GRANT_MISSING"})
 
     attrs = exporter.get_finished_spans()[0].attributes
     for key, value in attrs.items():

@@ -21,6 +21,12 @@ COT_PRESENT = "trustabl.cot.present"
 COT_TEXT_FP = "trustabl.cot.text_fp"
 COT_MODE = "trustabl.cot.mode"
 
+#: The enforcement point's decision about one tool call, copied from the OWASP
+#: ACS Guardian's answer by mark_constraint. Added in spec 1.6.
+CONSTRAINT_DECISION = "trustabl.constraint.decision"
+CONSTRAINT_KIND = "trustabl.constraint.kind"
+CONSTRAINT_REASON_CODE = "trustabl.constraint.reason_code"
+
 #: OTel's key, not ours: filled only when the instrumentor left it empty. There
 #: is deliberately no trustabl.cot.token_count, because one concept with two keys
 #: is what the attribute spec's rule 3 forbids.
@@ -202,6 +208,9 @@ BINDING_TYPES = frozenset({
 })
 BINDING_SOURCES = frozenset({"entrypoint", "inherited", "sidecar", "external"})
 COT_MODES = frozenset({"explicit_cot", "latent", "symbolic", "hybrid", "none"})
+CONSTRAINT_DECISIONS = frozenset({"allow", "deny", "approve"})
+CONSTRAINT_KINDS = frozenset({"tool_class", "sandbox"})
+CONSTRAINT_REASON_CODES = frozenset({"GRANT_MISSING", "CEILING"})
 
 # Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound
 # Estate (2.10), Collaboration Contracts (2.18) and Intent Extractors (2.19) of

@@ -8,6 +8,7 @@ instrumented for any of this to do anything.
 from agent_reliability_otel_labels import keys
 from agent_reliability_otel_labels.fingerprint import canonical_fp, canonical_json, strip_volatile
 from agent_reliability_otel_labels.authority import Binding, bind_authority
+from agent_reliability_otel_labels.constraint import mark_constraint
 from agent_reliability_otel_labels.estate import (
     mark_admission, mark_bound_estate, mark_collaboration, mark_edge, mark_identity, mark_intent,
 )
@@ -37,6 +38,7 @@ __all__ = [
     "mark_reasoning",
     "Binding",
     "bind_authority",
+    "mark_constraint",
     "Run",
     "mark_run_end",
     "mark_handoff",
