@@ -1,7 +1,7 @@
 package otellabels
 
 // One Go test for the Python test of this name in test_tool_span.py,
-// test_run.py and test_authority.py: Go test names are package-wide, so each
+// test_run.py, test_authority.py and test_constraint.py: Go test names are package-wide, so each
 // Python module is a subtest.
 
 import (
@@ -32,5 +32,8 @@ func TestNoActiveSpanIsASilentNoOp(t *testing.T) {
 		if err := BindAuthority(nil, []Binding{binding}); err != nil {
 			t.Error(err)
 		}
+	})
+	t.Run("constraint", func(t *testing.T) {
+		MarkConstraint(nil, map[string]any{KeyConstraintDecision: "deny"})
 	})
 }

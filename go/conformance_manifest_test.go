@@ -102,12 +102,15 @@ func sortedStrings[T ~string](values []T) []string {
 func TestEnumsMatchTheManifest(t *testing.T) {
 	enums := loadManifest(t).Enums
 	for name, got := range map[string][]string{
-		"side_effect":    sortedStrings(sideEffects),
-		"error_class":    sortedStrings(errorClasses),
-		"exit_reason":    sortedStrings(exitReasons),
-		"binding_type":   sortedStrings(bindingTypes),
-		"binding_source": sortedStrings(bindingSources),
-		"cot_mode":       sortedStrings(cotModes),
+		"side_effect":            sortedStrings(sideEffects),
+		"error_class":            sortedStrings(errorClasses),
+		"exit_reason":            sortedStrings(exitReasons),
+		"binding_type":           sortedStrings(bindingTypes),
+		"binding_source":         sortedStrings(bindingSources),
+		"cot_mode":               sortedStrings(cotModes),
+		"constraint_decision":    sortedStrings(constraintDecisions),
+		"constraint_kind":        sortedStrings(constraintKinds),
+		"constraint_reason_code": sortedStrings(constraintReasonCodes),
 	} {
 		want := slices.Sorted(slices.Values(enums[name]))
 		if !slices.Equal(got, want) {
@@ -122,8 +125,8 @@ func TestTheTokenKeyWeMayFillIsTheOneTheManifestNames(t *testing.T) {
 	}
 }
 
-func TestTheProfileIsAt11(t *testing.T) {
-	if v := loadManifest(t).ProfileVersion; v != "1.1.0" {
-		t.Errorf("profile_version = %q, want 1.1.0", v)
+func TestTheProfileIsAt12(t *testing.T) {
+	if v := loadManifest(t).ProfileVersion; v != "1.2.0" {
+		t.Errorf("profile_version = %q, want 1.2.0", v)
 	}
 }

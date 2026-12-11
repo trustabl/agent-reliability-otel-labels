@@ -24,6 +24,12 @@ const (
 	KeyCotTextFP  = "trustabl.cot.text_fp"
 	KeyCotMode    = "trustabl.cot.mode"
 
+	// The enforcement point's decision about one tool call, copied from the
+	// OWASP ACS Guardian's answer by MarkConstraint. Added in spec 1.6.
+	KeyConstraintDecision   = "trustabl.constraint.decision"
+	KeyConstraintKind       = "trustabl.constraint.kind"
+	KeyConstraintReasonCode = "trustabl.constraint.reason_code"
+
 	// KeyExpectedTools is on the root span: the tool names the run was
 	// expected to use (array of string).
 	KeyExpectedTools = "trustabl.expected_tools"
@@ -224,6 +230,12 @@ var (
 	bindingTypes   = []BindingType{Sandbox, ContentSafety, ToolGrants, Retention, DataSecurity, Custom}
 	bindingSources = []BindingSource{Entrypoint, Inherited, Sidecar, External}
 	cotModes       = []CotMode{ModeExplicitCot, ModeLatent, ModeSymbolic, ModeHybrid, ModeNone}
+
+	// Plain strings, not types: these values arrive in another process's answer
+	// at run time, so they are filtered, never typed by a caller.
+	constraintDecisions   = []string{"allow", "deny", "approve"}
+	constraintKinds       = []string{"tool_class", "sandbox"}
+	constraintReasonCodes = []string{"GRANT_MISSING", "CEILING"}
 )
 
 // Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound

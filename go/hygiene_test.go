@@ -84,6 +84,7 @@ func TestEveryAttributeWeWriteIsBoundedInLength(t *testing.T) {
 			Attempt: 1, SideEffect: Read, StepIndex: intPtr(0),
 		})
 		_ = MarkReasoning(span, Reasoning{Text: strings.Repeat("z", 50_000), Mode: ModeExplicitCot})
+		MarkConstraint(span, map[string]any{KeyConstraintDecision: "deny", KeyConstraintKind: "sandbox", KeyConstraintReasonCode: "GRANT_MISSING"})
 	})
 	for _, kv := range finished(t, exporter).Attributes {
 		if s := kv.Value.AsString(); len(s) > 64 {

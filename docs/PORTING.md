@@ -28,7 +28,7 @@ service hosts an agent. Low urgency, not low value.
 
 ## What every binding implements
 
-Six entry points, same names, same semantics:
+Seven entry points, same names, same semantics:
 
 | Entry point | Does |
 |---|---|
@@ -36,6 +36,7 @@ Six entry points, same names, same semantics:
 | `canonicalFp(obj)` | sha256 of that string, hex, first 16 characters |
 | `markToolSpan(span, {...})` | the tool attributes |
 | `markReasoning(span, {...})` | the reasoning attributes |
+| `markConstraint(span, labels)` | copies a Guard answer's `trustabl_constraint` onto a tool call: known keys and values only, never an error, first decision stands |
 | `bindAuthority(span, bindings)` | one `trustabl.policy.binding` event per policy |
 | `Run` / `markRunEnd` / `markHandoff` | run id, step order, outcome, delegation |
 

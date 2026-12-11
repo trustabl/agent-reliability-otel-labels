@@ -58,6 +58,7 @@ export {
   type ToolSpanOptions,
 } from "./spans.js";
 export { markReasoning, type ReasoningOptions } from "./reasoning.js";
+export { markConstraint } from "./constraint.js";
 
 export { type Binding, bindAuthority } from "./authority.js";
 export { Run, markExpectedTools, markHandoff, markRunEnd } from "./run.js";

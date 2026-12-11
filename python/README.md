@@ -216,6 +216,9 @@ mark_intent(span, rule_id="r-017", rule_source="observed", task_profile="repo-wo
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |
+| `trustabl.constraint.decision` | tool calls | `allow`, `deny` or `approve`, from Guard's answer. Spec 1.6. |
+| `trustabl.constraint.kind` | tool calls | `tool_class` or `sandbox`: which check covered the call. Omitted when no check examined it. Spec 1.6. |
+| `trustabl.constraint.reason_code` | tool calls | `GRANT_MISSING` or `CEILING`, when Guard said why. Spec 1.6. |
 
 ### Company Policy, Budget, Spending, Catalog, Obligations (batch B)
 

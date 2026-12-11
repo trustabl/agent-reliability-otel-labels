@@ -47,11 +47,14 @@ def test_enums_match_the_manifest():
     assert set(m["binding_type"]) == set(keys.BINDING_TYPES)
     assert set(m["binding_source"]) == set(keys.BINDING_SOURCES)
     assert set(m["cot_mode"]) == set(keys.COT_MODES)
+    assert set(m["constraint_decision"]) == set(keys.CONSTRAINT_DECISIONS)
+    assert set(m["constraint_kind"]) == set(keys.CONSTRAINT_KINDS)
+    assert set(m["constraint_reason_code"]) == set(keys.CONSTRAINT_REASON_CODES)
 
 
 def test_the_token_key_we_may_fill_is_the_one_the_manifest_names():
     assert keys.GEN_AI_REASONING_TOKENS in _manifest()["gen_ai_filled_if_absent"]["keys"]
 
 
-def test_the_profile_is_at_1_1():
-    assert _manifest()["profile_version"] == "1.1.0"
+def test_the_profile_is_at_1_2():
+    assert _manifest()["profile_version"] == "1.2.0"

@@ -7,7 +7,9 @@
 import type { ReadableSpan } from "@opentelemetry/sdk-trace-base";
 import { expect, it } from "vitest";
 
-import { Run, bindAuthority, canonicalFp, keys, markReasoning, markRunEnd, markToolSpan } from "../src/index.js";
+import {
+  Run, bindAuthority, canonicalFp, keys, markConstraint, markReasoning, markRunEnd, markToolSpan,
+} from "../src/index.js";
 import { finished, tracing, withSpan } from "./tracing.js";
 
 // Deliberately fake. These tests assert it NEVER reaches a span; a credential
@@ -70,6 +72,10 @@ it("test_every_attribute_we_write_is_bounded_in_length", () => {
       attempt: 1, sideEffect: "read", stepIndex: 0,
     });
     markReasoning(span, { text: "z".repeat(50_000), mode: "explicit_cot" });
+    markConstraint(span, {
+      [keys.CONSTRAINT_DECISION]: "deny", [keys.CONSTRAINT_KIND]: "sandbox",
+      [keys.CONSTRAINT_REASON_CODE]: "GRANT_MISSING",
+    });
   });
   for (const [key, value] of Object.entries(finished(exporter).attributes)) {
     if (typeof value === "string") expect(value.length, `${key} is unbounded`).toBeLessThanOrEqual(64);

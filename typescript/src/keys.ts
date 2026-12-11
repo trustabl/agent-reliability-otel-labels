@@ -24,6 +24,14 @@ export const COT_TEXT_FP = "trustabl.cot.text_fp";
 export const COT_MODE = "trustabl.cot.mode";
 
 /**
+ * The enforcement point's decision about one tool call, copied from the OWASP
+ * ACS Guardian's answer by markConstraint. Added in spec 1.6.
+ */
+export const CONSTRAINT_DECISION = "trustabl.constraint.decision";
+export const CONSTRAINT_KIND = "trustabl.constraint.kind";
+export const CONSTRAINT_REASON_CODE = "trustabl.constraint.reason_code";
+
+/**
  * OTel's key, not ours: filled only when the instrumentor left it empty. There
  * is deliberately no trustabl.cot.token_count, because one concept with two keys
  * is what the attribute spec's rule 3 forbids.
@@ -228,6 +236,11 @@ export const EXIT_REASONS: ReadonlySet<string> = new Set(EXIT_REASON_VALUES);
 export const BINDING_TYPES: ReadonlySet<string> = new Set(BINDING_TYPE_VALUES);
 export const BINDING_SOURCES: ReadonlySet<string> = new Set(BINDING_SOURCE_VALUES);
 export const COT_MODES: ReadonlySet<string> = new Set(COT_MODE_VALUES);
+// Plain strings, not types: these values arrive in another process's answer at
+// run time, so they are filtered, never typed by a caller.
+export const CONSTRAINT_DECISIONS: ReadonlySet<string> = new Set(["allow", "deny", "approve"]);
+export const CONSTRAINT_KINDS: ReadonlySet<string> = new Set(["tool_class", "sandbox"]);
+export const CONSTRAINT_REASON_CODES: ReadonlySet<string> = new Set(["GRANT_MISSING", "CEILING"]);
 
 // Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound
 // Estate (2.10), Collaboration Contracts (2.18) and Intent Extractors (2.19) of
