@@ -57,12 +57,13 @@ it("test_enums_match_the_manifest", () => {
   expect(sorted(keys.CONSTRAINT_DECISIONS)).toEqual(sorted(e.constraint_decision));
   expect(sorted(keys.CONSTRAINT_KINDS)).toEqual(sorted(e.constraint_kind));
   expect(sorted(keys.CONSTRAINT_REASON_CODES)).toEqual(sorted(e.constraint_reason_code));
+  expect(sorted(keys.CONSTRAINT_DATA_CLASSES)).toEqual(sorted(e.constraint_data_class));
 });
 
 it("test_the_token_key_we_may_fill_is_the_one_the_manifest_names", () => {
   expect(manifest().gen_ai_filled_if_absent.keys).toContain(keys.GEN_AI_REASONING_TOKENS);
 });
 
-it("test_the_profile_is_at_1_2", () => {
-  expect(manifest().profile_version).toBe("1.2.0");
+it("test_the_profile_is_at_1_3", () => {
+  expect(manifest().profile_version).toBe("1.3.0");
 });

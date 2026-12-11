@@ -29,6 +29,9 @@ const (
 	KeyConstraintDecision   = "trustabl.constraint.decision"
 	KeyConstraintKind       = "trustabl.constraint.kind"
 	KeyConstraintReasonCode = "trustabl.constraint.reason_code"
+	// KeyConstraintDataClass is the data the call touched, as an array of
+	// Trustabl Guard DSPM classes. Added in spec 1.7.
+	KeyConstraintDataClass = "trustabl.constraint.data_class"
 
 	// KeyExpectedTools is on the root span: the tool names the run was
 	// expected to use (array of string).
@@ -235,7 +238,8 @@ var (
 	// at run time, so they are filtered, never typed by a caller.
 	constraintDecisions   = []string{"allow", "deny", "approve"}
 	constraintKinds       = []string{"tool_class", "sandbox"}
-	constraintReasonCodes = []string{"GRANT_MISSING", "CEILING"}
+	constraintReasonCodes = []string{"GRANT_MISSING", "CEILING", ReasonGuardianUnreachable}
+	constraintDataClasses = []string{"pii", "phi", "payment_card", "credentials", "confidential", "financial"}
 )
 
 // Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound

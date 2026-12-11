@@ -50,11 +50,12 @@ def test_enums_match_the_manifest():
     assert set(m["constraint_decision"]) == set(keys.CONSTRAINT_DECISIONS)
     assert set(m["constraint_kind"]) == set(keys.CONSTRAINT_KINDS)
     assert set(m["constraint_reason_code"]) == set(keys.CONSTRAINT_REASON_CODES)
+    assert set(m["constraint_data_class"]) == set(keys.CONSTRAINT_DATA_CLASSES)
 
 
 def test_the_token_key_we_may_fill_is_the_one_the_manifest_names():
     assert keys.GEN_AI_REASONING_TOKENS in _manifest()["gen_ai_filled_if_absent"]["keys"]
 
 
-def test_the_profile_is_at_1_2():
-    assert _manifest()["profile_version"] == "1.2.0"
+def test_the_profile_is_at_1_3():
+    assert _manifest()["profile_version"] == "1.3.0"

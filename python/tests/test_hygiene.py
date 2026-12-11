@@ -71,7 +71,8 @@ def test_every_attribute_we_write_is_bounded_in_length(tracing):
                        attempt=1, side_effect="read", step_index=0)
         mark_reasoning(span, text="z" * 50_000, mode="explicit_cot")
         mark_constraint(span, {keys.CONSTRAINT_DECISION: "deny", keys.CONSTRAINT_KIND: "sandbox",
-                               keys.CONSTRAINT_REASON_CODE: "GRANT_MISSING"})
+                               keys.CONSTRAINT_REASON_CODE: "GRANT_MISSING",
+                               keys.CONSTRAINT_DATA_CLASS: ["pii", "financial"]})
 
     attrs = exporter.get_finished_spans()[0].attributes
     for key, value in attrs.items():
