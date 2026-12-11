@@ -26,6 +26,15 @@ COT_MODE = "trustabl.cot.mode"
 CONSTRAINT_DECISION = "trustabl.constraint.decision"
 CONSTRAINT_KIND = "trustabl.constraint.kind"
 CONSTRAINT_REASON_CODE = "trustabl.constraint.reason_code"
+#: The data the call touched, as a list of Trustabl Guard DSPM classes. Added in
+#: spec 1.7.
+CONSTRAINT_DATA_CLASS = "trustabl.constraint.data_class"
+
+#: The reason_code a host writes itself when it asked the Guardian and got no
+#: answer, so it refused the call. The Guardian never sends it: there was no
+#: answer to carry it. Pass it to mark_constraint with decision "deny" so a rule
+#: can tell an outage from a policy denial. Added in spec 1.7.
+REASON_GUARDIAN_UNREACHABLE = "GUARDIAN_UNREACHABLE"
 
 #: OTel's key, not ours: filled only when the instrumentor left it empty. There
 #: is deliberately no trustabl.cot.token_count, because one concept with two keys
@@ -210,7 +219,8 @@ BINDING_SOURCES = frozenset({"entrypoint", "inherited", "sidecar", "external"})
 COT_MODES = frozenset({"explicit_cot", "latent", "symbolic", "hybrid", "none"})
 CONSTRAINT_DECISIONS = frozenset({"allow", "deny", "approve"})
 CONSTRAINT_KINDS = frozenset({"tool_class", "sandbox"})
-CONSTRAINT_REASON_CODES = frozenset({"GRANT_MISSING", "CEILING"})
+CONSTRAINT_REASON_CODES = frozenset({"GRANT_MISSING", "CEILING", REASON_GUARDIAN_UNREACHABLE})
+CONSTRAINT_DATA_CLASSES = frozenset({"pii", "phi", "payment_card", "credentials", "confidential", "financial"})
 
 # Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound
 # Estate (2.10), Collaboration Contracts (2.18) and Intent Extractors (2.19) of

@@ -1,10 +1,10 @@
 {
   "$comment": "The shared source of truth for every language binding. Derived from the Trustabl attribute spec, where these names are RESERVED. Adding a key here is step two of three: amend that spec with a named producer and bump it first, then this manifest, then the code. Each binding has a test asserting it matches this file.",
-  "profile_version": "1.2.0",
+  "profile_version": "1.3.0",
   "derived_from": {
     "spec": "Trustabl attribute spec",
-    "spec_version": "1.6",
-    "status": "trustabl.constraint.decision, trustabl.constraint.kind and trustabl.constraint.reason_code are the spec's 1.6 addition: their values come from the OWASP ACS Guardian's answer and this library writes them onto the host's execute_tool span (MarkConstraint); profile 1.2.0 is profile 1.1.0 plus those three keys. trustabl.cot.present, trustabl.cot.text_fp and trustabl.cot.mode are the spec's 1.5 addition, with this library as their named producer; the process keys and the policy-binding event stay reserved there and land as a later 1.x addition; profile 1.1.0 is profile 1.0.0 plus those three keys. The other trustabl.cot.* keys are batch C's (feature_labels_c)"
+    "spec_version": "1.7",
+    "status": "trustabl.constraint.data_class and the reason_code value GUARDIAN_UNREACHABLE are the spec's 1.7 addition: the data class comes from the OWASP ACS Guardian's answer and uses Trustabl Guard DSPM's vocabulary; GUARDIAN_UNREACHABLE is written by the host, not the Guardian, when it got no answer; profile 1.3.0 is profile 1.2.0 plus that key and value. trustabl.constraint.decision, trustabl.constraint.kind and trustabl.constraint.reason_code are the spec's 1.6 addition: their values come from the OWASP ACS Guardian's answer and this library writes them onto the host's execute_tool span (MarkConstraint); profile 1.2.0 is profile 1.1.0 plus those three keys. trustabl.cot.present, trustabl.cot.text_fp and trustabl.cot.mode are the spec's 1.5 addition, with this library as their named producer; the process keys and the policy-binding event stay reserved there and land as a later 1.x addition; profile 1.1.0 is profile 1.0.0 plus those three keys. The other trustabl.cot.* keys are batch C's (feature_labels_c)"
   },
   "attributes": [
     "trustabl.step_index",
@@ -22,6 +22,7 @@
     "trustabl.constraint.decision",
     "trustabl.constraint.kind",
     "trustabl.constraint.reason_code",
+    "trustabl.constraint.data_class",
     "trustabl.expected_tools",
     "trustabl.retrieval.result_count",
     "trustabl.progress_marker",
@@ -170,7 +171,8 @@
     "cot_mode": ["explicit_cot", "latent", "symbolic", "hybrid", "none"],
     "constraint_decision": ["allow", "deny", "approve"],
     "constraint_kind": ["tool_class", "sandbox"],
-    "constraint_reason_code": ["GRANT_MISSING", "CEILING"],
+    "constraint_reason_code": ["GRANT_MISSING", "CEILING", "GUARDIAN_UNREACHABLE"],
+    "constraint_data_class": ["pii", "phi", "payment_card", "credentials", "confidential", "financial"],
     "identity_binding_kind": ["okta_user", "entra_agent_id", "ans", "ad", "aws_role"],
     "identity_debt_code": ["IDENTITY_STALE", "IDENTITY_NEQ_RUNTIME", "CEILING_UNKNOWN"],
     "admit_verdict": ["allow", "allow_obligations", "deny", "escalate"],

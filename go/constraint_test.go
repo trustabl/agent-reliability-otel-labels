@@ -3,6 +3,7 @@ package otellabels
 // Port of python/tests/test_constraint.py.
 
 import (
+	"slices"
 	"testing"
 
 	"go.opentelemetry.io/otel/trace"
@@ -89,4 +90,68 @@ func TestAnEarlierDecisionStands(t *testing.T) {
 func TestNoLabelsIsANoOp(t *testing.T) {
 	got := constraintOn(t, nil, map[string]any{})
 	wantConstraint(t, got, map[string]string{})
+}
+
+// dataClassOn marks one span with each answer in turn and returns the data
+// class it ended with, and whether it was written at all.
+func dataClassOn(t *testing.T, answers ...map[string]any) ([]string, bool) {
+	t.Helper()
+	tracer, exporter := tracing(t)
+	withSpan(tracer, "execute_tool", func(span trace.Span) {
+		for _, a := range answers {
+			MarkConstraint(span, a)
+		}
+	})
+	v, ok := attrs(finished(t, exporter).Attributes)[KeyConstraintDataClass]
+	if !ok {
+		return nil, false
+	}
+	return v.AsStringSlice(), true
+}
+
+func TestTheDataClassIsCopiedAsASortedList(t *testing.T) {
+	got, ok := dataClassOn(t, map[string]any{
+		KeyConstraintDecision:  "deny",
+		KeyConstraintDataClass: []any{"pii", "financial", "pii"},
+	})
+	if want := []string{"financial", "pii"}; !ok || !slices.Equal(got, want) {
+		t.Errorf("data_class = %v (written %v), want %v", got, ok, want)
+	}
+}
+
+func TestOneDataClassMayBeAString(t *testing.T) {
+	got, ok := dataClassOn(t, map[string]any{KeyConstraintDecision: "allow", KeyConstraintDataClass: "phi"})
+	if want := []string{"phi"}; !ok || !slices.Equal(got, want) {
+		t.Errorf("data_class = %v (written %v), want %v", got, ok, want)
+	}
+}
+
+func TestUnknownDataClassesAreDropped(t *testing.T) {
+	got, ok := dataClassOn(t, map[string]any{
+		KeyConstraintDecision:  "deny",
+		KeyConstraintDataClass: []any{"phi_hipaa", 7, "payment_card"},
+	})
+	if want := []string{"payment_card"}; !ok || !slices.Equal(got, want) {
+		t.Errorf("data_class = %v (written %v), want %v", got, ok, want)
+	}
+	if got, ok := dataClassOn(t, map[string]any{KeyConstraintDecision: "deny", KeyConstraintDataClass: []any{"secrets"}}); ok {
+		t.Errorf("data_class = %v, want it left off", got)
+	}
+}
+
+func TestADataClassWithoutADecisionIsNotWritten(t *testing.T) {
+	if got, ok := dataClassOn(t, map[string]any{KeyConstraintDataClass: "pii"}); ok {
+		t.Errorf("data_class = %v, want it left off", got)
+	}
+}
+
+func TestAHostMayRecordThatTheGuardianWasUnreachable(t *testing.T) {
+	got := constraintOn(t, map[string]any{
+		KeyConstraintDecision:   "deny",
+		KeyConstraintReasonCode: ReasonGuardianUnreachable,
+	})
+	wantConstraint(t, got, map[string]string{
+		KeyConstraintDecision:   "deny",
+		KeyConstraintReasonCode: "GUARDIAN_UNREACHABLE",
+	})
 }

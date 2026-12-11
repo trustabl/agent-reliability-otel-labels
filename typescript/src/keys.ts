@@ -30,6 +30,16 @@ export const COT_MODE = "trustabl.cot.mode";
 export const CONSTRAINT_DECISION = "trustabl.constraint.decision";
 export const CONSTRAINT_KIND = "trustabl.constraint.kind";
 export const CONSTRAINT_REASON_CODE = "trustabl.constraint.reason_code";
+/** The data the call touched, as a list of Trustabl Guard DSPM classes. Added in spec 1.7. */
+export const CONSTRAINT_DATA_CLASS = "trustabl.constraint.data_class";
+
+/**
+ * The reason_code a host writes itself when it asked the Guardian and got no
+ * answer, so it refused the call. The Guardian never sends it: there was no
+ * answer to carry it. Pass it to markConstraint with decision "deny" so a rule
+ * can tell an outage from a policy denial. Added in spec 1.7.
+ */
+export const REASON_GUARDIAN_UNREACHABLE = "GUARDIAN_UNREACHABLE";
 
 /**
  * OTel's key, not ours: filled only when the instrumentor left it empty. There
@@ -240,7 +250,12 @@ export const COT_MODES: ReadonlySet<string> = new Set(COT_MODE_VALUES);
 // run time, so they are filtered, never typed by a caller.
 export const CONSTRAINT_DECISIONS: ReadonlySet<string> = new Set(["allow", "deny", "approve"]);
 export const CONSTRAINT_KINDS: ReadonlySet<string> = new Set(["tool_class", "sandbox"]);
-export const CONSTRAINT_REASON_CODES: ReadonlySet<string> = new Set(["GRANT_MISSING", "CEILING"]);
+export const CONSTRAINT_REASON_CODES: ReadonlySet<string> = new Set([
+  "GRANT_MISSING", "CEILING", REASON_GUARDIAN_UNREACHABLE,
+]);
+export const CONSTRAINT_DATA_CLASSES: ReadonlySet<string> = new Set([
+  "pii", "phi", "payment_card", "credentials", "confidential", "financial",
+]);
 
 // Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound
 // Estate (2.10), Collaboration Contracts (2.18) and Intent Extractors (2.19) of
