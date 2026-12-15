@@ -66,7 +66,7 @@ export function markTemplateEval(span: Span | undefined, t: TemplateEval): void 
     if (earlier !== origin) origin = "mixed";
     secrets = secrets || existing(span, TEMPLATE_EVAL_CONTEXT_SECRETS) === true;
     const p = existing(span, TEMPLATE_EVAL_RENDER_PASSES);
-    if (typeof p === "number" && p >= passes) {
+    if (typeof p === "number" && Number.isInteger(p) && p >= passes) {
       passes = p; // the call with more passes names the renderer
       const r = existing(span, TEMPLATE_EVAL_RENDERER);
       if (typeof r === "string") renderer = r;

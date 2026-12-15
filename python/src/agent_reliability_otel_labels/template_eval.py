@@ -11,7 +11,7 @@ from agent_reliability_otel_labels.spans import _UNREADABLE, _existing, _unusabl
 
 
 def _check(name, value, allowed):
-    if value not in allowed:
+    if not isinstance(value, str) or value not in allowed:
         raise ValueError(f"template_eval {name} must be one of {sorted(allowed)}, got {value!r}")
 
 
@@ -47,7 +47,8 @@ def mark_template_eval(span, *, input_origin, render_passes, renderer, context_s
             origin = "mixed"
         secrets = secrets or _existing(span, keys.TEMPLATE_EVAL_CONTEXT_SECRETS) is True
         earlier_passes = _existing(span, keys.TEMPLATE_EVAL_RENDER_PASSES)
-        if isinstance(earlier_passes, int) and earlier_passes >= passes:
+        if (isinstance(earlier_passes, int) and not isinstance(earlier_passes, bool)
+                and earlier_passes >= passes):
             passes = earlier_passes  # the call with more passes names the renderer
             earlier_by = _existing(span, keys.TEMPLATE_EVAL_RENDERER)
             if isinstance(earlier_by, str):
