@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.opentelemetry.io/otel/trace/noop"
 )
@@ -142,6 +143,152 @@ func TestObligationLabels(t *testing.T) {
 	if v, ok := a[KeyObligationBlocking]; !ok || v.AsBool() {
 		t.Error("blocking=false was not written as false")
 	}
+	for _, k := range []string{KeyObligationProtection, KeyObligationPath} {
+		if _, ok := a[k]; ok {
+			t.Errorf("%s written though not given", k)
+		}
+	}
+}
+
+func TestObligationProtectionAndPathLabels(t *testing.T) {
+	tracer, exporter := tracing(t)
+	withSpan(tracer, "execute_tool upload", func(span trace.Span) {
+		err := MarkObligation(span, ObligationState{ObligationID: "obl_scan_01", Status: ObligationPending,
+			Protection: ProtectionScan, Path: PathSubstitute})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+	a := attrs(finished(t, exporter).Attributes)
+	if a[KeyObligationProtection].AsString() != "scan" || a[KeyObligationPath].AsString() != "substitute" ||
+		a[KeyObligationStatus].AsString() != "pending" {
+		t.Errorf("wrong obligation keys: %v", a)
+	}
+}
+
+// obligationTwoCalls marks one span twice with the same obligation id.
+func obligationTwoCalls(t *testing.T, first, second ObligationState) map[string]attribute.Value {
+	t.Helper()
+	tracer, exporter := tracing(t)
+	withSpan(tracer, "execute_tool upload", func(span trace.Span) {
+		for _, o := range []ObligationState{first, second} {
+			o.ObligationID = "obl_scan_01"
+			if err := MarkObligation(span, o); err != nil {
+				t.Fatal(err)
+			}
+		}
+	})
+	return attrs(finished(t, exporter).Attributes)
+}
+
+func TestARepeatObligationCallKeepsTheRiskiestPath(t *testing.T) {
+	for _, c := range []struct{ first, second, kept ObligationPath }{
+		{PathSubstitute, PathPlanned, PathSubstitute},
+		{PathSubstitute, PathUnknown, PathSubstitute},
+		{PathSubstitute, "", PathSubstitute},
+		{PathUnknown, PathPlanned, PathUnknown},
+		{PathPlanned, PathUnknown, PathUnknown},
+		{PathPlanned, PathSubstitute, PathSubstitute},
+	} {
+		a := obligationTwoCalls(t, ObligationState{Status: ObligationPending, Path: c.first},
+			ObligationState{Status: ObligationPending, Path: c.second})
+		if got := a[KeyObligationPath].AsString(); got != string(c.kept) {
+			t.Errorf("%q then %q: path %q, want %q", c.first, c.second, got, c.kept)
+		}
+	}
+}
+
+func TestARepeatObligationCallNeverMarksAnUnmetEffectFulfilled(t *testing.T) {
+	// path is a snapshot taken at the effect: a protection met later does not
+	// clear it. The call's EvidenceHash is not written with a kept status.
+	a := obligationTwoCalls(t,
+		ObligationState{Status: ObligationPending, Protection: ProtectionScan, Path: PathSubstitute},
+		ObligationState{Status: ObligationFulfilled, EvidenceHash: govHash})
+	if a[KeyObligationStatus].AsString() != "pending" || a[KeyObligationPath].AsString() != "substitute" {
+		t.Errorf("snapshot weakened: %v", a)
+	}
+	if _, ok := a[KeyObligationEvidenceHash]; ok {
+		t.Error("evidence_hash written with a kept pending status")
+	}
+}
+
+func TestARepeatObligationCallKeepsTheRiskiestStatusOnceAPathIsRecorded(t *testing.T) {
+	for _, c := range []struct{ first, second, kept ObligationStatus }{
+		{ObligationTimedOut, ObligationPending, ObligationTimedOut},
+		{ObligationPending, ObligationTimedOut, ObligationTimedOut},
+		{ObligationFulfilled, ObligationPending, ObligationPending},
+		{ObligationTimedOut, ObligationFulfilled, ObligationTimedOut},
+	} {
+		a := obligationTwoCalls(t, ObligationState{Status: c.first, Path: PathPlanned},
+			ObligationState{Status: c.second})
+		if got := a[KeyObligationStatus].AsString(); got != string(c.kept) {
+			t.Errorf("%q then %q: status %q, want %q", c.first, c.second, got, c.kept)
+		}
+	}
+}
+
+func TestWithoutARecordedPathARepeatObligationCallIsWrittenAsGiven(t *testing.T) {
+	// Lifecycle spans keep the existing behaviour: the last call wins.
+	a := obligationTwoCalls(t, ObligationState{Status: ObligationPending},
+		ObligationState{Status: ObligationFulfilled, EvidenceHash: govHash, Protection: ProtectionScan,
+			Path: PathPlanned})
+	if a[KeyObligationStatus].AsString() != "fulfilled" || a[KeyObligationEvidenceHash].AsString() != govHash ||
+		a[KeyObligationPath].AsString() != "planned" {
+		t.Errorf("second call not written as given: %v", a)
+	}
+}
+
+func TestARecordedObligationPathOrStatusOfTheWrongTypeIsIgnored(t *testing.T) {
+	// A recorded value that is not a known string counts as absent.
+	for name, earlier := range map[string][]attribute.KeyValue{
+		"path slice":   {attribute.StringSlice(KeyObligationPath, []string{"substitute"}), attribute.String(KeyObligationStatus, "pending")},
+		"path int":     {attribute.Int(KeyObligationPath, 5), attribute.String(KeyObligationStatus, "pending")},
+		"path unknown": {attribute.String(KeyObligationPath, "detour"), attribute.String(KeyObligationStatus, "pending")},
+		"status int":   {attribute.String(KeyObligationPath, "substitute"), attribute.Int(KeyObligationStatus, 7)},
+		"status slice": {attribute.String(KeyObligationPath, "substitute"), attribute.StringSlice(KeyObligationStatus, []string{"pending"})},
+	} {
+		tracer, exporter := tracing(t)
+		withSpan(tracer, "execute_tool upload", func(span trace.Span) {
+			span.SetAttributes(earlier...)
+			err := MarkObligation(span, ObligationState{ObligationID: "obl_scan_01", Status: ObligationFulfilled,
+				EvidenceHash: govHash})
+			if err != nil {
+				t.Fatal(err)
+			}
+		})
+		a := attrs(finished(t, exporter).Attributes)
+		if a[KeyObligationStatus].AsString() != "fulfilled" || a[KeyObligationEvidenceHash].AsString() != govHash {
+			t.Errorf("%s: recorded value was not ignored: %v", name, a)
+		}
+	}
+}
+
+func TestAnUnreadableSpanTakesEachObligationCallAsGiven(t *testing.T) {
+	// A limit, not a goal: with nothing to merge with, a later call overwrites.
+	span := newOpaqueSpan()
+	for _, o := range []ObligationState{
+		{ObligationID: "obl_scan_01", Status: ObligationPending, Path: PathSubstitute},
+		{ObligationID: "obl_scan_01", Status: ObligationFulfilled, Path: PathPlanned},
+	} {
+		if err := MarkObligation(span, o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if span.written[KeyObligationStatus].AsString() != "fulfilled" || span.written[KeyObligationPath].AsString() != "planned" {
+		t.Errorf("written = %v, want the second call as given", span.written)
+	}
+}
+
+func TestObligationPathIsANoOpOnANonRecordingSpanEvenWithBadInput(t *testing.T) {
+	span := &attrSpySpan{}
+	err := MarkObligation(span, ObligationState{ObligationID: "obl_scan_01", Status: ObligationPending,
+		Protection: "virus", Path: "detour"})
+	if err != nil {
+		t.Error(err)
+	}
+	if len(span.written) != 0 {
+		t.Errorf("attributes written: %v", span.written)
+	}
 }
 
 func TestEvidenceHashNeedsAFulfilledObligation(t *testing.T) {
@@ -232,6 +379,13 @@ func TestBadInputIsRejectedAndWritesNothing(t *testing.T) {
 		},
 		"bad evidence": func(s trace.Span) error {
 			return MarkObligation(s, ObligationState{ObligationID: "o", Status: ObligationFulfilled, EvidenceHash: "x"})
+		},
+		// Go's types rule out a list, a map or a bool; "" means not given.
+		"protection": func(s trace.Span) error {
+			return MarkObligation(s, ObligationState{ObligationID: "o", Status: ObligationPending, Protection: "virus"})
+		},
+		"path": func(s trace.Span) error {
+			return MarkObligation(s, ObligationState{ObligationID: "o", Status: ObligationPending, Path: "detour"})
 		},
 	}
 	for name, call := range bad {

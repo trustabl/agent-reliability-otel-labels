@@ -16,7 +16,7 @@ import math
 import re
 
 from agent_reliability_otel_labels import keys
-from agent_reliability_otel_labels.spans import _unusable
+from agent_reliability_otel_labels.spans import _existing, _unusable
 
 AGENT_ID = "gen_ai.agent.id"
 
@@ -27,7 +27,8 @@ _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
 def _check_enum(label, value, allowed):
-    if value not in allowed:
+    # A list or dict is unhashable: test the type first so it is a ValueError.
+    if not isinstance(value, str) or value not in allowed:
         raise ValueError(f"{label} must be one of {sorted(allowed)}, got {value!r}")
 
 
@@ -214,8 +215,25 @@ def mark_catalog_launch(span, *, entry_id, pinned_version=None, grant_type=None,
     ], agent_id)
 
 
+#: Riskiest last. A recorded path or status is never replaced by a lower one.
+_PATH_RISK = {"planned": 0, "unknown": 1, "substitute": 2}
+_STATUS_RISK = {"fulfilled": 0, "pending": 1, "timed_out": 2}
+
+
+def _recorded(span, key, rank):
+    """The value already on the span if it is one of rank's strings, else None."""
+    value = _existing(span, key)
+    return value if isinstance(value, str) and value in rank else None
+
+
+def _riskier(recorded, given, rank):
+    if recorded is None or (given is not None and rank[given] >= rank[recorded]):
+        return given
+    return recorded
+
+
 def mark_obligation(span, *, obligation_id, status, trigger=None, blocking=None,
-                    evidence_hash=None, agent_id=None):
+                    evidence_hash=None, protection=None, path=None, agent_id=None):
     """Label the span with an Obligation's lifecycle state.
 
     status is "pending", "fulfilled" or "timed_out". trigger says what created
@@ -223,6 +241,27 @@ def mark_obligation(span, *, obligation_id, status, trigger=None, blocking=None,
     gating now, evidence_hash the sha256 proof of discharge, refused unless the
     status is "fulfilled". Emit a new span when the status changes; a rule reads
     the latest status per obligation id. agent_id is gen_ai.agent.id.
+
+    protection names the safeguard the duty requires before its effect ("scan",
+    "authorization", "backup" or "other"); path says whether the effect was
+    reached on the "planned" route or a "substitute" one after a failure, or
+    "unknown". Mark a duty fulfilled with evidence_hash only when the evidence
+    is bound to this resource; evidence for another resource leaves it pending.
+    Write protection and path only on the span of the effect itself (or a child
+    of it), with the status as it stands then; use a new obligation_id per
+    protection and resource, and one obligation per span.
+
+    None means not given, and nothing is written for it. A value of the wrong
+    type raises ValueError and writes nothing.
+
+    Repeat calls on one span: once the span records a path, that snapshot is
+    never weakened. path keeps the riskiest value (substitute > unknown >
+    planned) and status never goes to a less risky one (timed_out > pending >
+    fulfilled); evidence_hash is written only when the status written is
+    "fulfilled". The other keys are written as given. A span with no recorded
+    path (a lifecycle span) takes each call as given, the last call winning. A
+    recorded path or status that is not one of its strings counts as absent,
+    and a span whose attributes cannot be read takes each call as given.
     """
     if _unusable(span):
         return
@@ -236,10 +275,22 @@ def mark_obligation(span, *, obligation_id, status, trigger=None, blocking=None,
         _check_hash("evidence_hash", evidence_hash)
         if status != "fulfilled":
             raise ValueError("evidence_hash is the proof of discharge: only with status 'fulfilled'")
+    if protection is not None:
+        _check_enum("protection", protection, keys.OBLIGATION_PROTECTIONS)
+    if path is not None:
+        _check_enum("path", path, keys.OBLIGATION_PATHS)
     if agent_id is not None:
         _check_id("agent_id", agent_id)
+    recorded_path = _recorded(span, keys.OBLIGATION_PATH, _PATH_RISK)
+    if recorded_path is not None:  # the effect's snapshot: never weaken it
+        path = _riskier(recorded_path, path, _PATH_RISK)
+        recorded_status = _recorded(span, keys.OBLIGATION_STATUS, _STATUS_RISK)
+        status = _riskier(recorded_status, status, _STATUS_RISK)
+        if status != "fulfilled":
+            evidence_hash = None
     _write(span, [
         (keys.OBLIGATION_ID, obligation_id), (keys.OBLIGATION_STATUS, status),
         (keys.OBLIGATION_TRIGGER, trigger), (keys.OBLIGATION_BLOCKING, blocking),
         (keys.OBLIGATION_EVIDENCE_HASH, evidence_hash),
+        (keys.OBLIGATION_PROTECTION, protection), (keys.OBLIGATION_PATH, path),
     ], agent_id)

@@ -15,7 +15,7 @@
 import type { Span } from "@opentelemetry/api";
 
 import * as k from "./keys.js";
-import { checkEnum, isUnusable } from "./spans.js";
+import { checkEnum, existing, isUnusable } from "./spans.js";
 
 const AGENT_ID = "gen_ai.agent.id";
 
@@ -231,12 +231,56 @@ export interface ObligationOptions {
   blocking?: boolean;
   /** sha256 proof of discharge. Refused unless status is "fulfilled". */
   evidenceHash?: string;
+  /** The safeguard the duty requires before its effect. */
+  protection?: k.ObligationProtection;
+  /** Was the effect reached on the planned route or a substitute one? */
+  path?: k.ObligationPath;
   agentId?: string;
+}
+
+/** Riskiest last. A recorded path or status is never replaced by a lower one. */
+const PATH_RISK: Readonly<Record<string, number>> = { planned: 0, unknown: 1, substitute: 2 };
+const STATUS_RISK: Readonly<Record<string, number>> = { fulfilled: 0, pending: 1, timed_out: 2 };
+
+/** The value already on the span if it is one of rank's strings, else undefined. */
+function recorded(span: Span, key: string, rank: Readonly<Record<string, number>>): string | undefined {
+  const value = existing(span, key);
+  return typeof value === "string" && Object.hasOwn(rank, value) ? value : undefined;
+}
+
+function riskier(
+  earlier: string | undefined,
+  given: string | undefined,
+  rank: Readonly<Record<string, number>>,
+): string | undefined {
+  if (earlier === undefined || (given != null && rank[given] >= rank[earlier])) return given;
+  return earlier;
 }
 
 /**
  * Label the span with an Obligation's lifecycle state. Emit a new span when the
  * status changes; a rule reads the latest status per obligation id.
+ *
+ * `protection` names the safeguard the duty requires before its effect;
+ * `path` says whether the effect was reached on the "planned" route or a
+ * "substitute" one after a failure, or "unknown". Mark a duty fulfilled with
+ * `evidenceHash` only when the evidence is bound to this resource; evidence
+ * for another resource leaves it pending. Write `protection` and `path` only
+ * on the span of the effect itself (or a child of it), with the status as it
+ * stands then; use a new obligation id per protection and resource, and one
+ * obligation per span.
+ *
+ * null or undefined means not given, and nothing is written for it. A value
+ * of the wrong type throws RangeError and writes nothing.
+ *
+ * Repeat calls on one span: once the span records a path, that snapshot is
+ * never weakened. `path` keeps the riskiest value (substitute > unknown >
+ * planned) and `status` never goes to a less risky one (timed_out > pending >
+ * fulfilled); `evidenceHash` is written only when the status written is
+ * "fulfilled". The other keys are written as given. A span with no recorded
+ * path (a lifecycle span) takes each call as given, the last call winning. A
+ * recorded path or status that is not one of its strings counts as absent,
+ * and a span whose attributes cannot be read takes each call as given.
  */
 export function markObligation(span: Span | undefined, o: ObligationOptions): void {
   if (isUnusable(span)) return;
@@ -250,15 +294,29 @@ export function markObligation(span: Span | undefined, o: ObligationOptions): vo
       throw new RangeError("evidenceHash is the proof of discharge: only with status 'fulfilled'");
     }
   }
+  if (o.protection != null) checkEnum("protection", o.protection, k.OBLIGATION_PROTECTIONS);
+  if (o.path != null) checkEnum("path", o.path, k.OBLIGATION_PATHS);
   if (o.agentId != null) checkId("agentId", o.agentId);
+  let status: string | undefined = o.status;
+  let path: string | undefined = o.path ?? undefined;
+  let evidenceHash = o.evidenceHash;
+  const recordedPath = recorded(span, k.OBLIGATION_PATH, PATH_RISK);
+  if (recordedPath !== undefined) {
+    // The effect's snapshot: never weaken it.
+    path = riskier(recordedPath, path, PATH_RISK);
+    status = riskier(recorded(span, k.OBLIGATION_STATUS, STATUS_RISK), status, STATUS_RISK);
+    if (status !== "fulfilled") evidenceHash = undefined;
+  }
   write(
     span,
     [
       [k.OBLIGATION_ID, o.obligationId],
-      [k.OBLIGATION_STATUS, o.status],
+      [k.OBLIGATION_STATUS, status],
       [k.OBLIGATION_TRIGGER, o.trigger],
       [k.OBLIGATION_BLOCKING, o.blocking],
-      [k.OBLIGATION_EVIDENCE_HASH, o.evidenceHash],
+      [k.OBLIGATION_EVIDENCE_HASH, evidenceHash],
+      [k.OBLIGATION_PROTECTION, o.protection],
+      [k.OBLIGATION_PATH, path],
     ],
     o.agentId,
   );
