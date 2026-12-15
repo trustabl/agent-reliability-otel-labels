@@ -39,7 +39,7 @@ it("test_python_defines_no_attribute_the_manifest_does_not_name", () => {
   const declared = new Set<string>([
     ...m.attributes,
     ...m.event_attributes,
-    m.events.policy_binding,
+    ...Object.values(m.events as Record<string, string>),
   ]);
   const extra = [...definedStrings()].filter((v) => v.startsWith("trustabl.") && !declared.has(v));
   expect(extra, "TypeScript defines keys absent from the manifest").toEqual([]);

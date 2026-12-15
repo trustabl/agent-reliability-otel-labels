@@ -82,7 +82,10 @@ func TestPythonDefinesNoAttributeTheManifestDoesNotName(t *testing.T) {
 	// Inventing a key in one binding is how the ports diverge. A new key is a
 	// spec revision first, then a manifest entry, then code.
 	m := loadManifest(t)
-	declared := append(append(slices.Clone(m.Attributes), m.EventAttributes...), m.Events["policy_binding"])
+	declared := append(slices.Clone(m.Attributes), m.EventAttributes...)
+	for _, name := range m.Events {
+		declared = append(declared, name)
+	}
 	for _, s := range definedStrings(t) {
 		if strings.HasPrefix(s, "trustabl.") && !slices.Contains(declared, s) {
 			t.Errorf("Go defines %s, absent from the manifest", s)

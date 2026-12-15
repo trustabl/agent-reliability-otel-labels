@@ -32,7 +32,7 @@ def test_python_defines_no_attribute_the_manifest_does_not_name():
     """Inventing a key in one binding is how the three ports diverge. A new key
     is a spec revision first, then a manifest entry, then code."""
     declared = set(_manifest()["attributes"]) | set(_manifest()["event_attributes"])
-    declared.add(_manifest()["events"]["policy_binding"])
+    declared |= set(_manifest()["events"].values())
     defined = {v for k, v in vars(keys).items()
                if isinstance(v, str) and v.startswith("trustabl.")}
     extra = defined - declared
