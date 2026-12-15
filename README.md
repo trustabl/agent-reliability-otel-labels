@@ -689,7 +689,7 @@ spec addition when this ships.
 
 | Binding | State |
 |---|---|
-| Python | implemented, 421 tests |
+| Python | implemented, 427 tests |
 | TypeScript | implemented; run against a real Vercel AI SDK agent with a scripted model |
 | Go | implemented; run against a real Google ADK agent with a scripted model |
 

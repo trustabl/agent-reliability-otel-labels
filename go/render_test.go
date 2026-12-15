@@ -49,9 +49,16 @@ func TestWritesOneRenderEvent(t *testing.T) {
 func TestOptionalRenderLabelsAreLeftOutWhenNotGiven(t *testing.T) {
 	tracer, exporter := tracing(t)
 	withSpan(tracer, "chat_turn", func(span trace.Span) {
-		_ = MarkRender(span, Render{Surface: RenderChatStream, Origin: OriginModelOutput, Mode: RenderText})
+		// Go reads an empty LinkScheme or RendererPrivilege as "not given",
+		// as it does for side_effect, so "" is left out instead of rejected.
+		// Python and TypeScript reject "" (test_rejects_an_unknown_render_value).
+		_ = MarkRender(span, Render{Surface: RenderChatStream, Origin: OriginModelOutput, Mode: RenderText, LinkScheme: "", RendererPrivilege: ""})
 	})
-	ev := renderEvents(t, exporter)[0]
+	evs := renderEvents(t, exporter)
+	if len(evs) != 1 {
+		t.Fatalf("%d events, want 1: an empty optional label must not be an error", len(evs))
+	}
+	ev := evs[0]
 	for _, k := range []string{KeyRenderLinkScheme, KeyRenderRendererPrivilege} {
 		if _, ok := ev[k]; ok {
 			t.Errorf("%s written, want left out", k)

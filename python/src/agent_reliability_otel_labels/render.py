@@ -25,8 +25,8 @@ def mark_render(span, *, surface, origin, mode, link_scheme=None,
     scheme check ('allowlisted'), without one ('unchecked'), or shown inert
     ('none'), on any surface; leave it out when unknown. Write one event per
     display: a stream is one display, not one per chunk. renderer_privilege is
-    left out when unknown to the caller. An invalid value raises ValueError and
-    writes nothing.
+    left out when unknown to the caller. An invalid value, including "" or a
+    non-string, raises ValueError and writes nothing.
     """
     if _unusable(span):
         return
@@ -37,7 +37,7 @@ def mark_render(span, *, surface, origin, mode, link_scheme=None,
         value = given[name]
         if value is None and name in ("link_scheme", "renderer_privilege"):
             continue
-        if value not in allowed:
+        if not isinstance(value, str) or value not in allowed:
             raise ValueError(
                 f"render {name.replace('_', ' ')} must be one of {sorted(allowed)}, got {value!r}"
             )

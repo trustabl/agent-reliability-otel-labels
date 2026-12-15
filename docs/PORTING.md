@@ -57,6 +57,16 @@ And five behaviours that are not optional:
    throwing getter must not escape either. It omits that one fingerprint
    instead.
 
+**An empty string in `markRender`.** Python and TypeScript treat `""` like any
+other value outside the enum: `mark_render(..., link_scheme="")` raises
+`ValueError` and `markRender(span, { linkScheme: "" })` throws `RangeError`,
+because an optional label is left out by not passing it (`None` / `undefined`).
+A value that is not a string at all is rejected the same way, never with a
+`TypeError`. Go has no "not passed" for a struct field, so an empty `LinkScheme`
+or `RendererPrivilege` means "not given" and is left out, as an empty
+`SideEffect` is in `MarkToolSpan`. An empty `Surface`, `Origin` or `Mode` is an
+error in every binding, since those three are required.
+
 ## What `markReasoning` claims
 
 Each key makes one claim, and a wrong value reads as evidence, so every binding

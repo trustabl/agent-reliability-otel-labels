@@ -2,6 +2,7 @@
  * Render events: one per display. Mirrors python/tests/test_render.py.
  */
 
+import { INVALID_SPAN_CONTEXT, trace } from "@opentelemetry/api";
 import type { InMemorySpanExporter } from "@opentelemetry/sdk-trace-base";
 import { expect, it } from "vitest";
 
@@ -53,6 +54,7 @@ it.each([
   ["surface", "sidebar"], ["origin", "operator"], ["mode", "html"],
   ["linkScheme", "javascript"], ["rendererPrivilege", "root"],
   ["surface", undefined], ["origin", undefined], ["mode", undefined],
+  ["linkScheme", ""], ["surface", ["chat_final"]],
 ])("test_rejects_an_unknown_render_value %s=%s", (field, value) => {
   const { tracer, exporter } = tracing();
   const args = { surface: "chat_final", origin: "model_output", mode: "text", [field]: value };
@@ -64,4 +66,17 @@ it.each([
 
 it("test_no_active_span_is_a_silent_no_op", () => {
   markRender(undefined, { surface: "chat_final", origin: "model_output", mode: "raw_html" });
+});
+
+it("test_no_op_on_a_non_recording_span_even_with_bad_input", () => {
+  const span = trace.wrapSpanContext(INVALID_SPAN_CONTEXT);
+  const written: string[] = [];
+  span.addEvent = (name: string) => {
+    written.push(name);
+    return span;
+  };
+  markRender(span, {
+    surface: "sidebar", origin: "operator", mode: "html", linkScheme: "javascript", rendererPrivilege: "root",
+  } as never);
+  expect(written).toEqual([]);
 });

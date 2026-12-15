@@ -6,6 +6,7 @@ finding.
 """
 
 import pytest
+from opentelemetry import trace
 
 from agent_reliability_otel_labels import mark_render
 
@@ -61,6 +62,7 @@ def test_a_status_link_records_its_scheme_check(tracing):
     ("surface", "sidebar"), ("origin", "operator"), ("mode", "html"),
     ("link_scheme", "javascript"), ("renderer_privilege", "root"),
     ("surface", None), ("origin", None), ("mode", None),
+    ("link_scheme", ""), ("surface", ["chat_final"]),
 ])
 def test_rejects_an_unknown_render_value(tracing, field, value):
     tracer, exporter = tracing
@@ -74,3 +76,15 @@ def test_rejects_an_unknown_render_value(tracing, field, value):
 
 def test_no_active_span_is_a_silent_no_op():
     mark_render(None, surface="chat_final", origin="model_output", mode="raw_html")
+
+
+def test_no_op_on_a_non_recording_span_even_with_bad_input():
+    written = []
+
+    class _Spy(trace.NonRecordingSpan):
+        def add_event(self, name, attributes=None, timestamp=None):
+            written.append(name)
+
+    mark_render(_Spy(trace.INVALID_SPAN_CONTEXT), surface="sidebar", origin="operator",
+                mode="html", link_scheme="javascript", renderer_privilege="root")
+    assert written == []
