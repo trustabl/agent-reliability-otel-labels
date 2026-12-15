@@ -28,7 +28,7 @@ service hosts an agent. Low urgency, not low value.
 
 ## What every binding implements
 
-Nine entry points, same names, same semantics:
+Ten entry points, same names, same semantics:
 
 | Entry point | Does |
 |---|---|
@@ -40,6 +40,7 @@ Nine entry points, same names, same semantics:
 | `bindAuthority(span, bindings)` | one `trustabl.policy.binding` event per policy |
 | `markRender(span, {...})` | one `trustabl.render` event per display of agent output: surface, origin, mode, and optionally link scheme and renderer privilege; never the text or link |
 | `markTemplateEval(span, {...})` | the four `trustabl.template_eval.*` attributes for one template-field evaluation; repeat calls on one span merge (origins that differ become `mixed`, passes keep the highest, `context_secrets` true sticks, the renderer with the most passes stays, the earlier one on a tie); never the template or its values |
+| `markEgressTls(span, {...})` | `trustabl.egress.tls_verify` and `tls_downgrade` on a model or tool client span; repeat calls on one span keep the weakest posture (`full` > `custom_ca` > `off` > `not_tls`), a verified call followed by `off` sets `retry_unverified` (a later `not_tls` does not), `retry_unverified` never goes back to `none`, and a verified call passed `retry_unverified` is rejected; never the host, URL or certificate |
 | `Run` / `markRunEnd` / `markHandoff` | run id, step order, outcome, delegation |
 
 And five behaviours that are not optional:

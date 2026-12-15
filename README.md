@@ -352,6 +352,51 @@ already names the Parameterized Template an agent was bound from. The runtime
 rules `template_eval_second_pass` and `template_eval_untrusted_template` (shadow)
 read them.
 
+## Label a client's TLS posture
+
+On the client span of a model-provider or tool request, record whether the
+connection's certificate was checked and whether a retry dropped the check:
+
+```python
+mark_egress_tls(span, verify="full")
+```
+
+```typescript
+markEgressTls(span, { verify: "full" });
+```
+
+```go
+_ = otellabels.MarkEgressTLS(span, otellabels.EgressTLS{Verify: otellabels.TLSFull})
+```
+
+Map the client's setting to `verify`:
+
+| Client setting | `tls_verify` |
+|---|---|
+| Python `ssl.SSLContext` with `verify_mode == CERT_REQUIRED` and `check_hostname` (default context, `requests` / `httpx` `verify=True`) | `full` |
+| Same with `cafile` / `verify="/path/ca.pem"` | `custom_ca` |
+| `verify=False`, `CERT_NONE`, Node `rejectUnauthorized: false`, Go `InsecureSkipVerify: true` | `off` |
+| `http://` URL | `not_tls` |
+
+`downgrade` defaults to `none`. Repeat calls on one span keep the weakest
+posture (`full` > `custom_ca` > `off` > `not_tls`). If an earlier call on the
+span was verified (`full` or `custom_ca`) and a later one is `off`, the helper
+sets `tls_downgrade` to `retry_unverified` itself: the same request retried
+with verification switched off, as nanobot did (GHSA-mxwj-93g9-cc5r). A later
+`not_tls` is not detected, because switching to plain HTTP means a different
+URL (a router falling back to a local model server, say); pass
+`downgrade="retry_unverified"` yourself if it is a retry, or if the unverified
+retry is a separate span. `retry_unverified` never goes back to `none` on one
+span. A verified `verify` with `retry_unverified` is a contradiction and is
+rejected. A span whose attributes cannot be read (a wrapper, not an SDK span)
+has nothing to merge with, so each call is written as given. It never records
+the host, URL or certificate. An unknown value raises (Go: returns an error)
+and writes nothing.
+
+The two labels are attribute spec 1.8's addition (profile 1.4.0). The runtime
+rules `egress_tls_retry_unverified` and `egress_tls_unverified` (shadow) read
+them.
+
 ## What it writes
 
 | Attribute | On | Answers |
@@ -505,6 +550,8 @@ read them.
 | `trustabl.template_eval.render_passes` | task / tool span that rendered a template field | How many template-engine passes the field had in total (1 is normal; 2+ means filled-in values were evaluated again) |
 | `trustabl.template_eval.renderer` | task / tool span that rendered a template field | Which component ran the engine: `task_runner`, `decorator`, `harness`, `tool` |
 | `trustabl.template_eval.context_secrets` | task / tool span that rendered a template field | Could the template context reach connections, variables or the environment? |
+| `trustabl.egress.tls_verify` | client span of a model or tool request | Was the connection's certificate checked? `full` (certificate and hostname), `custom_ca` (against a custom CA bundle), `off` (not checked), `not_tls` (plain HTTP) |
+| `trustabl.egress.tls_downgrade` | client span of a model or tool request | Did a retry drop verification? `none`, `retry_unverified` |
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |
@@ -735,7 +782,7 @@ spec addition when this ships.
 
 | Binding | State |
 |---|---|
-| Python | implemented, 451 tests |
+| Python | implemented, 476 tests |
 | TypeScript | implemented; run against a real Vercel AI SDK agent with a scripted model |
 | Go | implemented; run against a real Google ADK agent with a scripted model |
 
