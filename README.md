@@ -279,6 +279,37 @@ The decision, kind and reason were added in attribute spec 1.6, the data class
 and `GUARDIAN_UNREACHABLE` in 1.7. They match what the runtime rules
 `constraint_hit`, `denied_then_answered` and `irreversible_unguarded` read.
 
+## Label how a reply was shown
+
+Each time the host displays model, agent or tool output to a person, record how
+it did it as one `trustabl.render` event on the span current at the time (its
+chat-turn span, say):
+
+```python
+mark_render(span, surface="chat_final", origin="model_output", mode="text")
+```
+
+```typescript
+markRender(span, { surface: "chat_final", origin: "model_output", mode: "text" });
+```
+
+```go
+_ = otellabels.MarkRender(span, otellabels.Render{
+	Surface: otellabels.RenderChatFinal, Origin: otellabels.OriginModelOutput, Mode: otellabels.RenderText})
+```
+
+Call it each time the output is displayed: a reply shown while streaming and
+again when final is two calls, because the two displays can differ. A stream is
+one display, not one per chunk. Add `link_scheme` when the display can hold a
+clickable link (`allowlisted` after a scheme check, `unchecked` without one,
+`none` when links are shown inert) and `renderer_privilege` when you know it;
+both are left out otherwise. It never records the text or the link itself. An
+unknown value raises (Go: returns an error) and writes nothing.
+
+The event and its five labels are attribute spec 1.8's addition (profile 1.4.0).
+The runtime rules `agent_output_raw_html` and `agent_link_unchecked_scheme`
+read them.
+
 ## What it writes
 
 | Attribute | On | Answers |
@@ -422,6 +453,12 @@ and `GUARDIAN_UNREACHABLE` in 1.7. They match what the runtime rules
 | `trustabl.stop.residual_activity` *(proposed)* | a span | Did the agent act after a confirmed stop? |
 | `trustabl.stop.resumed` *(proposed)* | resume span | Was the stop reversed? |
 | `trustabl.policy.binding` (event) | agent / sandbox root | Which signed policies were loaded? |
+| `trustabl.render` (event) | host span, one per display | How was model, agent or tool output shown to a person? |
+| `trustabl.render.surface` | `trustabl.render` event | `chat_stream`, `chat_final`, `chat_reload`, `status_link`, `other` |
+| `trustabl.render.origin` | `trustabl.render` event | `model_output`, `agent_reported`, `tool_output` |
+| `trustabl.render.mode` | `trustabl.render` event | `text`, `sanitized_html`, `raw_html` |
+| `trustabl.render.link_scheme` | `trustabl.render` event | `allowlisted`, `unchecked`, `none` (links only) |
+| `trustabl.render.renderer_privilege` | `trustabl.render` event | `sandboxed`, `node_integration`, `unknown` |
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |
@@ -652,7 +689,7 @@ spec addition when this ships.
 
 | Binding | State |
 |---|---|
-| Python | implemented, 410 tests |
+| Python | implemented, 421 tests |
 | TypeScript | implemented; run against a real Vercel AI SDK agent with a scripted model |
 | Go | implemented; run against a real Google ADK agent with a scripted model |
 

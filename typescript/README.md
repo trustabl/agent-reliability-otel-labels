@@ -79,6 +79,15 @@ fingerprint reaches the span. Pass the reasoning, not the answer. The token coun
 stays OTel's `gen_ai.usage.reasoning.output_tokens`: it is filled only when your
 instrumentation left it empty.
 
+Each time the host displays model, agent or tool output to a person, call
+`markRender` on the span current at the time. It writes one `trustabl.render`
+event per display and never records the text or the link:
+
+```typescript
+markRender(span, { surface: "chat_final", origin: "model_output", mode: "text" });
+markRender(span, { surface: "status_link", origin: "agent_reported", mode: "text", linkScheme: "unchecked" });
+```
+
 ### Identity, Admitter, Bound Estate, Collaboration, Intent (batch D)
 
 Labels for five control-plane features, emitted by the control plane or a PEP on spans it already
@@ -220,6 +229,12 @@ markIntent(span, { ruleId: "r-017", ruleSource: "observed", taskProfile: "repo-w
 | `trustabl.obligation.blocking` | a span | Is it gating right now? |
 | `trustabl.obligation.evidence_hash` | a span | sha256 proof of discharge; only on `fulfilled`. |
 | `trustabl.policy.binding` (event) | agent / sandbox root | Which signed policies were loaded? |
+| `trustabl.render` (event) | host span, one per display | How was model, agent or tool output shown to a person? |
+| `trustabl.render.surface` | `trustabl.render` event | `chat_stream`, `chat_final`, `chat_reload`, `status_link`, `other` |
+| `trustabl.render.origin` | `trustabl.render` event | `model_output`, `agent_reported`, `tool_output` |
+| `trustabl.render.mode` | `trustabl.render` event | `text`, `sanitized_html`, `raw_html` |
+| `trustabl.render.link_scheme` | `trustabl.render` event | `allowlisted`, `unchecked`, `none` (links only) |
+| `trustabl.render.renderer_privilege` | `trustabl.render` event | `sandboxed`, `node_integration`, `unknown` |
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |
