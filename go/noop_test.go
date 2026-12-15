@@ -1,8 +1,8 @@
 package otellabels
 
 // One Go test for the Python test of this name in test_tool_span.py,
-// test_run.py, test_authority.py, test_constraint.py and test_render.py: Go test names are package-wide, so each
-// Python module is a subtest.
+// test_run.py, test_authority.py, test_constraint.py, test_render.py and test_template_eval.py: Go test names are
+// package-wide, so each Python module is a subtest.
 
 import (
 	"strings"
@@ -41,6 +41,11 @@ func TestNoActiveSpanIsASilentNoOp(t *testing.T) {
 	})
 	t.Run("render", func(t *testing.T) {
 		if err := MarkRender(nil, Render{Surface: RenderChatFinal, Origin: OriginModelOutput, Mode: RenderRawHTML}); err != nil {
+			t.Error(err)
+		}
+	})
+	t.Run("template_eval", func(t *testing.T) {
+		if err := MarkTemplateEval(nil, TemplateEval{InputOrigin: TemplateEvalOperator, RenderPasses: 1, Renderer: TemplateEvalTaskRunner}); err != nil {
 			t.Error(err)
 		}
 	})
