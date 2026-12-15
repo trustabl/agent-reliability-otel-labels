@@ -68,3 +68,49 @@ def test_no_labels_is_a_no_op(tracing):
 
 def test_no_active_span_is_a_silent_no_op():
     mark_constraint(None, {keys.CONSTRAINT_DECISION: "deny"})
+
+
+def _data_class_on(tracing, *answers):
+    """Mark one span with each answer in turn; return the data class it ended with, or None."""
+    tracer, exporter = tracing
+    with tracer.start_as_current_span("execute_tool") as span:
+        for answer in answers:
+            mark_constraint(span, answer)
+    value = exporter.get_finished_spans()[0].attributes.get(keys.CONSTRAINT_DATA_CLASS)
+    return None if value is None else list(value)
+
+
+def test_the_data_class_is_copied_as_a_sorted_list(tracing):
+    got = _data_class_on(tracing, {
+        keys.CONSTRAINT_DECISION: "deny",
+        keys.CONSTRAINT_DATA_CLASS: ["pii", "financial", "pii"],
+    })
+    assert got == ["financial", "pii"]
+
+
+def test_one_data_class_may_be_a_string(tracing):
+    got = _data_class_on(tracing, {keys.CONSTRAINT_DECISION: "allow", keys.CONSTRAINT_DATA_CLASS: "phi"})
+    assert got == ["phi"]
+
+
+def test_unknown_data_classes_are_dropped(tracing):
+    got = _data_class_on(tracing, {
+        keys.CONSTRAINT_DECISION: "deny",
+        keys.CONSTRAINT_DATA_CLASS: ["phi_hipaa", 7, "payment_card"],
+    })
+    assert got == ["payment_card"]
+
+
+def test_a_data_class_without_a_decision_is_not_written(tracing):
+    assert _data_class_on(tracing, {keys.CONSTRAINT_DATA_CLASS: "pii"}) is None
+
+
+def test_a_host_may_record_that_the_guardian_was_unreachable(tracing):
+    answer = {
+        keys.CONSTRAINT_DECISION: "deny",
+        keys.CONSTRAINT_REASON_CODE: keys.REASON_GUARDIAN_UNREACHABLE,
+    }
+    assert _constraint_on(tracing, answer) == {
+        keys.CONSTRAINT_DECISION: "deny",
+        keys.CONSTRAINT_REASON_CODE: "GUARDIAN_UNREACHABLE",
+    }

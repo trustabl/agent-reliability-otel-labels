@@ -10,6 +10,8 @@
 import type { Attributes, Span } from "@opentelemetry/api";
 
 import {
+  CONSTRAINT_DATA_CLASS,
+  CONSTRAINT_DATA_CLASSES,
   CONSTRAINT_DECISION,
   CONSTRAINT_DECISIONS,
   CONSTRAINT_KIND,
@@ -40,6 +42,10 @@ const CONSTRAINT_VALUES: ReadonlyArray<readonly [string, ReadonlySet<string>]> =
  * (one decision per span: mixing two answers would describe a decision nobody
  * made). A missing kind stays missing: it means no check examined the call,
  * and a rule reads exactly that.
+ *
+ * trustabl.constraint.data_class may be one class or a list of them; it is
+ * written as a sorted list of the classes the spec defines, each once, and left
+ * off when none is.
  */
 export function markConstraint(span: Span | undefined, labels?: Record<string, unknown> | null): void {
   if (isUnusable(span) || labels == null || typeof labels !== "object") return;
@@ -51,5 +57,19 @@ export function markConstraint(span: Span | undefined, labels?: Record<string, u
     if (typeof value === "string" && allowed.has(value)) attrs[key] = value;
   }
   if (!(CONSTRAINT_DECISION in attrs)) return;
+  const classes = dataClasses(labels[CONSTRAINT_DATA_CLASS]);
+  if (classes.length > 0) attrs[CONSTRAINT_DATA_CLASS] = classes;
   span.setAttributes(attrs);
+}
+
+/**
+ * Read the data class from an answer: a string or a list of strings, as JSON
+ * decodes it. Keep the classes the spec defines, each once, sorted, so one set
+ * of classes is always written the same way.
+ */
+function dataClasses(value: unknown): string[] {
+  const list = typeof value === "string" ? [value] : Array.isArray(value) ? value : [];
+  const kept = new Set<string>();
+  for (const c of list) if (typeof c === "string" && CONSTRAINT_DATA_CLASSES.has(c)) kept.add(c);
+  return [...kept].sort();
 }

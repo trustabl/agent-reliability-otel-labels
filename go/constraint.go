@@ -14,6 +14,13 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+// ReasonGuardianUnreachable is the trustabl.constraint.reason_code a host
+// writes itself when it asked the Guardian and got no answer, so it refused the
+// call. The Guardian never sends it: there was no answer to carry it. Pass it
+// to MarkConstraint with decision "deny" so a rule can tell an outage from a
+// policy denial. Added in spec 1.7.
+const ReasonGuardianUnreachable = "GUARDIAN_UNREACHABLE"
+
 // constraintValues lists the keys MarkConstraint copies and the values each may
 // hold. Anything else in an answer is left behind.
 var constraintValues = []struct {
@@ -38,6 +45,10 @@ var constraintValues = []struct {
 // (one decision per span: mixing two answers would describe a decision nobody
 // made). A missing kind stays missing: it means no check examined the call,
 // and a rule reads exactly that.
+//
+// trustabl.constraint.data_class may be one class or a list of them; it is
+// written as a sorted list of the classes the spec defines, each once, and left
+// off when none is.
 func MarkConstraint(span trace.Span, labels map[string]any) {
 	if unusable(span) || len(labels) == 0 {
 		return
@@ -54,5 +65,35 @@ func MarkConstraint(span trace.Span, labels map[string]any) {
 	if len(attrs) == 0 || attrs[0].Key != KeyConstraintDecision {
 		return
 	}
+	if classes := dataClasses(labels[KeyConstraintDataClass]); len(classes) > 0 {
+		attrs = append(attrs, attribute.StringSlice(KeyConstraintDataClass, classes))
+	}
 	safely(func() { span.SetAttributes(attrs...) })
+}
+
+// dataClasses reads the data class from an answer: a string or a list of
+// strings, as JSON decodes it. It keeps the classes the spec defines, each once,
+// sorted, so one set of classes is always written the same way.
+func dataClasses(v any) []string {
+	var in []string
+	switch x := v.(type) {
+	case string:
+		in = []string{x}
+	case []string:
+		in = x
+	case []any:
+		for _, e := range x {
+			if s, ok := e.(string); ok {
+				in = append(in, s)
+			}
+		}
+	}
+	var out []string
+	for _, c := range in {
+		if slices.Contains(constraintDataClasses, c) && !slices.Contains(out, c) {
+			out = append(out, c)
+		}
+	}
+	slices.Sort(out)
+	return out
 }

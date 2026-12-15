@@ -70,3 +70,47 @@ it("test_no_labels_is_a_no_op", () => {
 it("test_no_active_span_is_a_silent_no_op", () => {
   markConstraint(undefined, { [keys.CONSTRAINT_DECISION]: "deny" });
 });
+
+/** Mark one span with each answer in turn; return the data class it ended with, or undefined. */
+function dataClassOn(...answers: Array<Record<string, unknown>>): unknown {
+  const { tracer, exporter } = tracing();
+  withSpan(tracer, "execute_tool", (span) => {
+    for (const a of answers) markConstraint(span, a);
+  });
+  return finished(exporter).attributes[keys.CONSTRAINT_DATA_CLASS];
+}
+
+it("test_the_data_class_is_copied_as_a_sorted_list", () => {
+  const got = dataClassOn({
+    [keys.CONSTRAINT_DECISION]: "deny",
+    [keys.CONSTRAINT_DATA_CLASS]: ["pii", "financial", "pii"],
+  });
+  expect(got).toEqual(["financial", "pii"]);
+});
+
+it("test_one_data_class_may_be_a_string", () => {
+  expect(dataClassOn({ [keys.CONSTRAINT_DECISION]: "allow", [keys.CONSTRAINT_DATA_CLASS]: "phi" })).toEqual(["phi"]);
+});
+
+it("test_unknown_data_classes_are_dropped", () => {
+  const got = dataClassOn({
+    [keys.CONSTRAINT_DECISION]: "deny",
+    [keys.CONSTRAINT_DATA_CLASS]: ["phi_hipaa", 7, "payment_card"],
+  });
+  expect(got).toEqual(["payment_card"]);
+});
+
+it("test_a_data_class_without_a_decision_is_not_written", () => {
+  expect(dataClassOn({ [keys.CONSTRAINT_DATA_CLASS]: "pii" })).toBeUndefined();
+});
+
+it("test_a_host_may_record_that_the_guardian_was_unreachable", () => {
+  const answer = {
+    [keys.CONSTRAINT_DECISION]: "deny",
+    [keys.CONSTRAINT_REASON_CODE]: keys.REASON_GUARDIAN_UNREACHABLE,
+  };
+  expect(constraintOn(answer)).toEqual({
+    [keys.CONSTRAINT_DECISION]: "deny",
+    [keys.CONSTRAINT_REASON_CODE]: "GUARDIAN_UNREACHABLE",
+  });
+});

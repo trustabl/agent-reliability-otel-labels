@@ -32,6 +32,10 @@ def mark_constraint(span, labels):
     (one decision per span: mixing two answers would describe a decision nobody
     made). A missing kind stays missing: it means no check examined the call,
     and a rule reads exactly that.
+
+    trustabl.constraint.data_class may be one class or a list of them; it is
+    written as a sorted list of the classes the spec defines, each once, and left
+    off when none is.
     """
     if _unusable(span) or not isinstance(labels, dict) or not labels:
         return
@@ -45,4 +49,18 @@ def mark_constraint(span, labels):
             attrs[key] = value
     if keys.CONSTRAINT_DECISION not in attrs:
         return
+    classes = _data_classes(labels.get(keys.CONSTRAINT_DATA_CLASS))
+    if classes:
+        attrs[keys.CONSTRAINT_DATA_CLASS] = classes
     span.set_attributes(attrs)
+
+
+def _data_classes(value):
+    """Read the data class from an answer: a string or a list of strings, as JSON
+    decodes it. Keep the classes the spec defines, each once, sorted, so one set
+    of classes is always written the same way."""
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, (list, tuple)):
+        return []
+    return sorted({c for c in value if isinstance(c, str) and c in keys.CONSTRAINT_DATA_CLASSES})

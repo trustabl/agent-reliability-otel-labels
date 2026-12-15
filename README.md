@@ -251,14 +251,32 @@ markConstraint(span, answer.trustabl_constraint);
 otellabels.MarkConstraint(span, answer.TrustablConstraint)
 ```
 
-Pass the object as you received it. Only the three keys below are copied, and
+Pass the object as you received it. Only the four keys below are copied, and
 only with a value the spec defines; anything else is dropped without an error,
 because the answer comes from another process. Nothing is written without a
 valid decision, and the first decision on a span stands. Never fill in a missing
 `trustabl.constraint.kind` yourself: missing means no check examined the call,
 and the runtime rules read exactly that.
 
-These keys were added in attribute spec 1.6. They match what the runtime rules
+`trustabl.constraint.data_class` may arrive as one class or a list; it is written
+as a sorted list of the classes the spec defines, each once.
+
+If the Guardian could not be reached and you refused the call, say so, so the
+rules count an outage apart from a policy denial:
+
+```python
+mark_constraint(span, {
+    keys.CONSTRAINT_DECISION: "deny",
+    keys.CONSTRAINT_REASON_CODE: keys.REASON_GUARDIAN_UNREACHABLE,
+})
+span.set_attribute("error.type", "guardian_unreachable")
+```
+
+`GUARDIAN_UNREACHABLE` is the one value the host writes itself: there was no
+answer to carry it.
+
+The decision, kind and reason were added in attribute spec 1.6, the data class
+and `GUARDIAN_UNREACHABLE` in 1.7. They match what the runtime rules
 `constraint_hit`, `denied_then_answered` and `irreversible_unguarded` read.
 
 ## What it writes
@@ -409,7 +427,8 @@ These keys were added in attribute spec 1.6. They match what the runtime rules
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |
 | `trustabl.constraint.decision` | tool calls | `allow`, `deny` or `approve`, from Guard's answer. Spec 1.6. |
 | `trustabl.constraint.kind` | tool calls | `tool_class` or `sandbox`: which check covered the call. Omitted when no check examined it. Spec 1.6. |
-| `trustabl.constraint.reason_code` | tool calls | `GRANT_MISSING` or `CEILING`, when Guard said why. Spec 1.6. |
+| `trustabl.constraint.reason_code` | tool calls | `GRANT_MISSING` or `CEILING` when Guard said why (spec 1.6); `GUARDIAN_UNREACHABLE` when the host got no answer and refused the call (spec 1.7). |
+| `trustabl.constraint.data_class` | tool calls | The data the call touched, as a sorted list: `pii`, `phi`, `payment_card`, `credentials`, `confidential`, `financial` (Trustabl Guard DSPM's classes). Omitted when Guard named none. Spec 1.7. |
 
 One event per policy. Never a flattened hash, never parallel arrays: a single
 combined hash reports a content policy as present when only the sandbox loaded.
@@ -633,7 +652,7 @@ spec addition when this ships.
 
 | Binding | State |
 |---|---|
-| Python | implemented, 398 tests |
+| Python | implemented, 410 tests |
 | TypeScript | implemented; run against a real Vercel AI SDK agent with a scripted model |
 | Go | implemented; run against a real Google ADK agent with a scripted model |
 

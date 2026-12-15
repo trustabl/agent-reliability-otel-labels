@@ -74,7 +74,7 @@ it("test_every_attribute_we_write_is_bounded_in_length", () => {
     markReasoning(span, { text: "z".repeat(50_000), mode: "explicit_cot" });
     markConstraint(span, {
       [keys.CONSTRAINT_DECISION]: "deny", [keys.CONSTRAINT_KIND]: "sandbox",
-      [keys.CONSTRAINT_REASON_CODE]: "GRANT_MISSING",
+      [keys.CONSTRAINT_REASON_CODE]: "GRANT_MISSING", [keys.CONSTRAINT_DATA_CLASS]: ["pii", "financial"],
     });
   });
   for (const [key, value] of Object.entries(finished(exporter).attributes)) {

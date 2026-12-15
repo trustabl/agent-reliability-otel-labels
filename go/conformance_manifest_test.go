@@ -111,6 +111,7 @@ func TestEnumsMatchTheManifest(t *testing.T) {
 		"constraint_decision":    sortedStrings(constraintDecisions),
 		"constraint_kind":        sortedStrings(constraintKinds),
 		"constraint_reason_code": sortedStrings(constraintReasonCodes),
+		"constraint_data_class":  sortedStrings(constraintDataClasses),
 	} {
 		want := slices.Sorted(slices.Values(enums[name]))
 		if !slices.Equal(got, want) {
@@ -125,8 +126,8 @@ func TestTheTokenKeyWeMayFillIsTheOneTheManifestNames(t *testing.T) {
 	}
 }
 
-func TestTheProfileIsAt12(t *testing.T) {
-	if v := loadManifest(t).ProfileVersion; v != "1.2.0" {
-		t.Errorf("profile_version = %q, want 1.2.0", v)
+func TestTheProfileIsAt13(t *testing.T) {
+	if v := loadManifest(t).ProfileVersion; v != "1.3.0" {
+		t.Errorf("profile_version = %q, want 1.3.0", v)
 	}
 }
