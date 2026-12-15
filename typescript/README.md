@@ -102,12 +102,16 @@ markTemplateEval(span, { inputOrigin: "operator", renderPasses: 1, renderer: "ta
 
 On the client span of a model or tool request, call `markEgressTls` with the
 connection's TLS posture: `full` (certificate and hostname checked), `custom_ca`
-(checked against a custom CA bundle), `off` (`rejectUnauthorized: false`) or
-`not_tls` (an `http://` URL). Calls on one span keep the weakest posture, and a
-verified call followed by `off` sets `tls_downgrade` to `retry_unverified`
-without being told; a later `not_tls` is a different URL and is not detected.
-Pass `downgrade: "retry_unverified"` when the unverified retry is a separate
-span. It never records the host, URL or certificate:
+(checked against a custom CA bundle, such as Node's `ca:`), `off`
+(`rejectUnauthorized: false`, `NODE_TLS_REJECT_UNAUTHORIZED=0`) or `not_tls`
+(an `http://` URL). Calls on one span keep the weakest posture, and if the
+span's posture so far is verified (`full`/`custom_ca`) and this call is `off`,
+`tls_downgrade` becomes `retry_unverified` without being told; once an
+unverified posture is recorded a later `off` is not a new downgrade, and a
+later `not_tls` is a different URL and is not detected. Pass
+`downgrade: "retry_unverified"` when the unverified retry is a separate span;
+a `null` or `undefined` downgrade means `none`. It never records the host, URL
+or certificate:
 
 ```typescript
 markEgressTls(span, { verify: "full" });

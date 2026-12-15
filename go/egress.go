@@ -33,11 +33,13 @@ type EgressTLS struct {
 // DowngradeRetryUnverified, returns an error and writes nothing.
 //
 // A second call on the same span keeps the weakest posture (full > custom_ca >
-// off > not_tls). If the span was verified and this call is TLSOff,
-// tls_downgrade becomes retry_unverified; a later TLSNotTLS is a different URL
-// and is not detected. retry_unverified never goes back to none on one span.
-// A span whose attributes cannot be read has nothing to merge with, so each
-// call is written as given.
+// off > not_tls). If the span's posture so far is verified (full/custom_ca)
+// and this call is TLSOff, tls_downgrade becomes retry_unverified. The span
+// keeps no call history, so once an unverified posture is recorded a later
+// TLSOff is not a new downgrade (full, not_tls, off ends not_tls / none). A
+// later TLSNotTLS is a different URL and is not detected. retry_unverified
+// never goes back to none on one span. A span whose attributes cannot be read
+// has nothing to merge with, so each call is written as given.
 func MarkEgressTLS(span trace.Span, t EgressTLS) error {
 	if unusable(span) {
 		return nil

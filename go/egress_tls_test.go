@@ -64,6 +64,15 @@ func TestDowngradeDefaultsToNone(t *testing.T) {
 	}
 }
 
+func TestAMissingDowngradeMeansNone(t *testing.T) {
+	// The empty value is "not given", as Python's None and TypeScript's
+	// null/undefined are.
+	v, d := egressTLSAfter(t, EgressTLS{Verify: TLSOff, Downgrade: ""})
+	if v != "off" || d != "none" {
+		t.Errorf("got %s/%s, want off/none", v, d)
+	}
+}
+
 func TestRejectsAnInvalidEgressTlsValue(t *testing.T) {
 	// Go's types rule out Python's list and dict cases: both fields are
 	// strings. A Verify left out is "", rejected like Python's None; a
@@ -137,6 +146,32 @@ func TestASwitchToPlainHttpIsNotADowngrade(t *testing.T) {
 	v, d := egressTLSAfter(t, EgressTLS{Verify: TLSFull}, EgressTLS{Verify: TLSNotTLS})
 	if v != "not_tls" || d != "none" {
 		t.Errorf("got %s/%s, want not_tls/none", v, d)
+	}
+}
+
+func TestALaterOffAfterNotTlsIsNotADowngrade(t *testing.T) {
+	// Nothing was verified to drop: not_tls is kept and no downgrade is invented.
+	v, d := egressTLSAfter(t, EgressTLS{Verify: TLSNotTLS}, EgressTLS{Verify: TLSOff})
+	if v != "not_tls" || d != "none" {
+		t.Errorf("got %s/%s, want not_tls/none", v, d)
+	}
+}
+
+func TestAnEarlierUnverifiedPostureMeansALaterOffIsNotADowngrade(t *testing.T) {
+	// The span keeps no call history, only the weakest posture so far: after
+	// full then not_tls it is not_tls, which is unverified, so a later off is
+	// not detected as a downgrade.
+	v, d := egressTLSAfter(t, EgressTLS{Verify: TLSFull}, EgressTLS{Verify: TLSNotTLS}, EgressTLS{Verify: TLSOff})
+	if v != "not_tls" || d != "none" {
+		t.Errorf("got %s/%s, want not_tls/none", v, d)
+	}
+}
+
+func TestAnExplicitRetryWithNotTlsIsAccepted(t *testing.T) {
+	// A caller that knows its plain-HTTP call is a retry says so itself.
+	v, d := egressTLSAfter(t, EgressTLS{Verify: TLSNotTLS, Downgrade: DowngradeRetryUnverified})
+	if v != "not_tls" || d != "retry_unverified" {
+		t.Errorf("got %s/%s, want not_tls/retry_unverified", v, d)
 	}
 }
 

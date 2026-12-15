@@ -374,15 +374,19 @@ Map the client's setting to `verify`:
 | Client setting | `tls_verify` |
 |---|---|
 | Python `ssl.SSLContext` with `verify_mode == CERT_REQUIRED` and `check_hostname` (default context, `requests` / `httpx` `verify=True`) | `full` |
-| Same with `cafile` / `verify="/path/ca.pem"` | `custom_ca` |
-| `verify=False`, `CERT_NONE`, Node `rejectUnauthorized: false`, Go `InsecureSkipVerify: true` | `off` |
+| Same with `cafile` / `verify="/path/ca.pem"`, Node `ca:`, Go `tls.Config{RootCAs: ...}` | `custom_ca` |
+| `verify=False`, `CERT_NONE`, `CERT_REQUIRED` with `check_hostname=False` (the hostname isn't checked), `ssl._create_unverified_context()`, Node `rejectUnauthorized: false` or `NODE_TLS_REJECT_UNAUTHORIZED=0`, Go `InsecureSkipVerify: true` | `off` |
 | `http://` URL | `not_tls` |
 
-`downgrade` defaults to `none`. Repeat calls on one span keep the weakest
-posture (`full` > `custom_ca` > `off` > `not_tls`). If an earlier call on the
-span was verified (`full` or `custom_ca`) and a later one is `off`, the helper
-sets `tls_downgrade` to `retry_unverified` itself: the same request retried
-with verification switched off, as nanobot did (GHSA-mxwj-93g9-cc5r). A later
+`downgrade` defaults to `none`, and a missing one (Python `None`, TypeScript
+`null` / `undefined`, Go `""`) means `none` too. Repeat calls on one span keep
+the weakest posture (`full` > `custom_ca` > `off` > `not_tls`). If the span's
+posture so far is verified (`full`/`custom_ca`) and this call is `off`, the
+helper sets `tls_downgrade` to `retry_unverified` itself: the same request
+retried with verification switched off, as nanobot did (GHSA-mxwj-93g9-cc5r).
+The span keeps no call history, only the weakest posture so far, so once an
+unverified posture is recorded a later `off` is not a new downgrade: `full` →
+`not_tls` → `off` ends `not_tls` / `none`. A later
 `not_tls` is not detected, because switching to plain HTTP means a different
 URL (a router falling back to a local model server, say); pass
 `downgrade="retry_unverified"` yourself if it is a retry, or if the unverified
@@ -782,7 +786,7 @@ spec addition when this ships.
 
 | Binding | State |
 |---|---|
-| Python | implemented, 476 tests |
+| Python | implemented, 480 tests |
 | TypeScript | implemented; run against a real Vercel AI SDK agent with a scripted model |
 | Go | implemented; run against a real Google ADK agent with a scripted model |
 

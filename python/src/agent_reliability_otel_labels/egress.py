@@ -24,19 +24,24 @@ def mark_egress_tls(span, *, verify, downgrade="none") -> None:
     """Record the TLS posture of the connection that carried this request.
 
     Pass downgrade="retry_unverified" when the unverified retry is a separate
-    span; within one span the helper detects it. An invalid value, or a
-    verified verify ("full", "custom_ca") with downgrade="retry_unverified",
-    raises ValueError and writes nothing.
+    span; within one span the helper detects it. downgrade=None means "none".
+    An invalid value, or a verified verify ("full", "custom_ca") with
+    downgrade="retry_unverified", raises ValueError and writes nothing.
 
     A second call on the same span keeps the weakest posture (full >
-    custom_ca > off > not_tls). If the span was verified and this call is
-    "off", tls_downgrade becomes "retry_unverified"; a later "not_tls" is a
-    different URL and is not detected. "retry_unverified" never goes back to
-    "none" on one span. A span whose attributes cannot be read has nothing to
-    merge with, so each call is written as given.
+    custom_ca > off > not_tls). If the span's posture so far is verified
+    ("full"/"custom_ca") and this call is "off", tls_downgrade becomes
+    "retry_unverified". The span keeps no call history, so once an unverified
+    posture is recorded a later "off" is not a new downgrade (full, not_tls,
+    off ends "not_tls" / "none"). A later "not_tls" is a different URL and is
+    not detected. "retry_unverified" never goes back to "none" on one span. A
+    span whose attributes cannot be read has nothing to merge with, so each
+    call is written as given.
     """
     if _unusable(span):
         return
+    if downgrade is None:
+        downgrade = "none"
     _check("verify", verify, keys.EGRESS_TLS_VERIFIES)
     _check("downgrade", downgrade, keys.EGRESS_TLS_DOWNGRADES)
     if verify in _VERIFIED and downgrade == "retry_unverified":

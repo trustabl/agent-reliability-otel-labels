@@ -97,12 +97,15 @@ mark_template_eval(span, input_origin="operator", render_passes=1,
 
 On the client span of a model or tool request, call `mark_egress_tls` with the
 connection's TLS posture: `full` (certificate and hostname checked), `custom_ca`
-(checked against a custom CA bundle), `off` (`verify=False`, `CERT_NONE`) or
-`not_tls` (an `http://` URL). Calls on one span keep the weakest posture, and a
-verified call followed by `off` sets `tls_downgrade` to `retry_unverified`
-without being told; a later `not_tls` is a different URL and is not detected.
-Pass `downgrade="retry_unverified"` when the unverified retry is a separate
-span. It never records the host, URL or certificate:
+(checked against a custom CA bundle, `cafile` / `verify="/path/ca.pem"`), `off`
+(`verify=False`, `CERT_NONE`, `check_hostname=False`,
+`ssl._create_unverified_context()`) or `not_tls` (an `http://` URL). Calls on one span keep the weakest posture, and if the span's
+posture so far is verified (`full`/`custom_ca`) and this call is `off`,
+`tls_downgrade` becomes `retry_unverified` without being told; once an
+unverified posture is recorded a later `off` is not a new downgrade, and a
+later `not_tls` is a different URL and is not detected. Pass
+`downgrade="retry_unverified"` when the unverified retry is a separate span;
+`downgrade=None` means `none`. It never records the host, URL or certificate:
 
 ```python
 mark_egress_tls(span, verify="full")

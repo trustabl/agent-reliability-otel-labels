@@ -46,6 +46,15 @@ it("test_downgrade_defaults_to_none", () => {
   expect(a["trustabl.egress.tls_downgrade"]).toBe("none");
 });
 
+it.each([null, undefined])("test_a_missing_downgrade_means_none %s", (missing) => {
+  // null and undefined are "not given", as Python's None and Go's "" are.
+  const { tracer, exporter } = tracing();
+  withSpan(tracer, "chat gpt", (span) => markEgressTls(span, { verify: "off", downgrade: missing } as never));
+  const a = attrs(exporter);
+  expect(a["trustabl.egress.tls_verify"]).toBe("off");
+  expect(a["trustabl.egress.tls_downgrade"]).toBe("none");
+});
+
 it.each([
   ["verify", "yes"], ["downgrade", "retry"], ["verify", "FULL"], ["verify", undefined],
   ["verify", ["full"]], ["downgrade", {}], ["verify", {}], ["downgrade", ["none"]],
@@ -126,6 +135,42 @@ it("test_a_switch_to_plain_http_is_not_a_downgrade", () => {
   const a = attrs(exporter);
   expect(a["trustabl.egress.tls_verify"]).toBe("not_tls");
   expect(a["trustabl.egress.tls_downgrade"]).toBe("none");
+});
+
+it("test_a_later_off_after_not_tls_is_not_a_downgrade", () => {
+  // Nothing was verified to drop: not_tls is kept and no downgrade is invented.
+  const { tracer, exporter } = tracing();
+  withSpan(tracer, "chat gpt", (span) => {
+    markEgressTls(span, { verify: "not_tls" });
+    markEgressTls(span, { verify: "off" });
+  });
+  const a = attrs(exporter);
+  expect(a["trustabl.egress.tls_verify"]).toBe("not_tls");
+  expect(a["trustabl.egress.tls_downgrade"]).toBe("none");
+});
+
+it("test_an_earlier_unverified_posture_means_a_later_off_is_not_a_downgrade", () => {
+  // The span keeps no call history, only the weakest posture so far: after
+  // full then not_tls it is not_tls, which is unverified, so a later off is
+  // not detected as a downgrade.
+  const { tracer, exporter } = tracing();
+  withSpan(tracer, "chat gpt", (span) => {
+    markEgressTls(span, { verify: "full" });
+    markEgressTls(span, { verify: "not_tls" });
+    markEgressTls(span, { verify: "off" });
+  });
+  const a = attrs(exporter);
+  expect(a["trustabl.egress.tls_verify"]).toBe("not_tls");
+  expect(a["trustabl.egress.tls_downgrade"]).toBe("none");
+});
+
+it("test_an_explicit_retry_with_not_tls_is_accepted", () => {
+  // A caller that knows its plain-HTTP call is a retry says so itself.
+  const { tracer, exporter } = tracing();
+  withSpan(tracer, "chat gpt", (span) => markEgressTls(span, { verify: "not_tls", downgrade: "retry_unverified" }));
+  const a = attrs(exporter);
+  expect(a["trustabl.egress.tls_verify"]).toBe("not_tls");
+  expect(a["trustabl.egress.tls_downgrade"]).toBe("retry_unverified");
 });
 
 it.each(["full", "custom_ca"] as const)("test_rejects_a_verified_call_marked_as_a_downgrade %s", (verified) => {

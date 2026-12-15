@@ -54,6 +54,16 @@ def test_downgrade_defaults_to_none(tracing):
     assert attrs["trustabl.egress.tls_downgrade"] == "none"
 
 
+def test_a_missing_downgrade_means_none(tracing):
+    """None is "not given", as TypeScript's null/undefined and Go's "" are."""
+    tracer, exporter = tracing
+    with tracer.start_as_current_span("chat gpt") as span:
+        mark_egress_tls(span, verify="off", downgrade=None)
+    attrs = _attrs(exporter)
+    assert attrs["trustabl.egress.tls_verify"] == "off"
+    assert attrs["trustabl.egress.tls_downgrade"] == "none"
+
+
 @pytest.mark.parametrize("field,value", [
     ("verify", "yes"), ("downgrade", "retry"), ("verify", "FULL"), ("verify", None),
     ("verify", ["full"]), ("downgrade", {}), ("verify", {}), ("downgrade", ["none"]),
@@ -130,6 +140,41 @@ def test_a_switch_to_plain_http_is_not_a_downgrade(tracing):
     attrs = _attrs(exporter)
     assert attrs["trustabl.egress.tls_verify"] == "not_tls"
     assert attrs["trustabl.egress.tls_downgrade"] == "none"
+
+
+def test_a_later_off_after_not_tls_is_not_a_downgrade(tracing):
+    """Nothing was verified to drop: not_tls is kept and no downgrade is invented."""
+    tracer, exporter = tracing
+    with tracer.start_as_current_span("chat gpt") as span:
+        mark_egress_tls(span, verify="not_tls")
+        mark_egress_tls(span, verify="off")
+    attrs = _attrs(exporter)
+    assert attrs["trustabl.egress.tls_verify"] == "not_tls"
+    assert attrs["trustabl.egress.tls_downgrade"] == "none"
+
+
+def test_an_earlier_unverified_posture_means_a_later_off_is_not_a_downgrade(tracing):
+    """The span keeps no call history, only the weakest posture so far: after
+    full then not_tls it is not_tls, which is unverified, so a later off is
+    not detected as a downgrade."""
+    tracer, exporter = tracing
+    with tracer.start_as_current_span("chat gpt") as span:
+        mark_egress_tls(span, verify="full")
+        mark_egress_tls(span, verify="not_tls")
+        mark_egress_tls(span, verify="off")
+    attrs = _attrs(exporter)
+    assert attrs["trustabl.egress.tls_verify"] == "not_tls"
+    assert attrs["trustabl.egress.tls_downgrade"] == "none"
+
+
+def test_an_explicit_retry_with_not_tls_is_accepted(tracing):
+    """A caller that knows its plain-HTTP call is a retry says so itself."""
+    tracer, exporter = tracing
+    with tracer.start_as_current_span("chat gpt") as span:
+        mark_egress_tls(span, verify="not_tls", downgrade="retry_unverified")
+    attrs = _attrs(exporter)
+    assert attrs["trustabl.egress.tls_verify"] == "not_tls"
+    assert attrs["trustabl.egress.tls_downgrade"] == "retry_unverified"
 
 
 @pytest.mark.parametrize("verified", ["full", "custom_ca"])

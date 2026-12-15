@@ -26,7 +26,7 @@ const VERIFIED: ReadonlySet<string> = new Set(["full", "custom_ca"]);
 
 export interface EgressTls {
   readonly verify: EgressTlsVerify;
-  /** Defaults to "none". Pass "retry_unverified" when the unverified retry is a separate span. */
+  /** Defaults to "none" (so does null). Pass "retry_unverified" when the unverified retry is a separate span. */
   readonly downgrade?: EgressTlsDowngrade;
 }
 
@@ -36,11 +36,14 @@ export interface EgressTls {
  * "retry_unverified", throws RangeError and writes nothing.
  *
  * A second call on the same span keeps the weakest posture (full > custom_ca
- * > off > not_tls). If the span was verified and this call is "off",
- * tls_downgrade becomes "retry_unverified"; a later "not_tls" is a different
- * URL and is not detected. "retry_unverified" never goes back to "none" on one
- * span. A span whose attributes cannot be read has nothing to merge with, so
- * each call is written as given.
+ * > off > not_tls). If the span's posture so far is verified
+ * ("full"/"custom_ca") and this call is "off", tls_downgrade becomes
+ * "retry_unverified". The span keeps no call history, so once an unverified
+ * posture is recorded a later "off" is not a new downgrade (full, not_tls, off
+ * ends "not_tls" / "none"). A later "not_tls" is a different URL and is not
+ * detected. "retry_unverified" never goes back to "none" on one span. A span
+ * whose attributes cannot be read has nothing to merge with, so each call is
+ * written as given.
  */
 export function markEgressTls(span: Span | undefined, t: EgressTls): void {
   if (isUnusable(span)) return;
