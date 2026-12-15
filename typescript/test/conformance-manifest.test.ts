@@ -58,12 +58,25 @@ it("test_enums_match_the_manifest", () => {
   expect(sorted(keys.CONSTRAINT_KINDS)).toEqual(sorted(e.constraint_kind));
   expect(sorted(keys.CONSTRAINT_REASON_CODES)).toEqual(sorted(e.constraint_reason_code));
   expect(sorted(keys.CONSTRAINT_DATA_CLASSES)).toEqual(sorted(e.constraint_data_class));
+  expect(sorted(keys.RENDER_SURFACES)).toEqual(sorted(e.render_surface));
+  expect(sorted(keys.RENDER_ORIGINS)).toEqual(sorted(e.render_origin));
+  expect(sorted(keys.RENDER_MODES)).toEqual(sorted(e.render_mode));
+  expect(sorted(keys.RENDER_LINK_SCHEMES)).toEqual(sorted(e.render_link_scheme));
+  expect(sorted(keys.RENDER_RENDERER_PRIVILEGES)).toEqual(sorted(e.render_renderer_privilege));
 });
 
 it("test_the_token_key_we_may_fill_is_the_one_the_manifest_names", () => {
   expect(manifest().gen_ai_filled_if_absent.keys).toContain(keys.GEN_AI_REASONING_TOKENS);
 });
 
-it("test_the_profile_is_at_1_3", () => {
-  expect(manifest().profile_version).toBe("1.3.0");
+it("test_the_profile_is_at_1_4", () => {
+  expect(manifest().profile_version).toBe("1.4.0");
+});
+
+it("test_the_render_event_is_named_in_the_manifest", () => {
+  const m = manifest();
+  expect(m.events.render).toBe(keys.RENDER_EVENT);
+  for (const k of [keys.RENDER_SURFACE, keys.RENDER_ORIGIN, keys.RENDER_MODE, keys.RENDER_LINK_SCHEME, keys.RENDER_RENDERER_PRIVILEGE]) {
+    expect(m.event_attributes).toContain(k);
+  }
 });

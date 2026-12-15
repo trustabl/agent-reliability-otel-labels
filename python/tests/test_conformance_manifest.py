@@ -51,11 +51,23 @@ def test_enums_match_the_manifest():
     assert set(m["constraint_kind"]) == set(keys.CONSTRAINT_KINDS)
     assert set(m["constraint_reason_code"]) == set(keys.CONSTRAINT_REASON_CODES)
     assert set(m["constraint_data_class"]) == set(keys.CONSTRAINT_DATA_CLASSES)
+    assert set(m["render_surface"]) == set(keys.RENDER_SURFACES)
+    assert set(m["render_origin"]) == set(keys.RENDER_ORIGINS)
+    assert set(m["render_mode"]) == set(keys.RENDER_MODES)
+    assert set(m["render_link_scheme"]) == set(keys.RENDER_LINK_SCHEMES)
+    assert set(m["render_renderer_privilege"]) == set(keys.RENDER_RENDERER_PRIVILEGES)
 
 
 def test_the_token_key_we_may_fill_is_the_one_the_manifest_names():
     assert keys.GEN_AI_REASONING_TOKENS in _manifest()["gen_ai_filled_if_absent"]["keys"]
 
 
-def test_the_profile_is_at_1_3():
-    assert _manifest()["profile_version"] == "1.3.0"
+def test_the_profile_is_at_1_4():
+    assert _manifest()["profile_version"] == "1.4.0"
+
+
+def test_the_render_event_is_named_in_the_manifest():
+    m = _manifest()
+    assert m["events"]["render"] == keys.RENDER_EVENT
+    assert {keys.RENDER_SURFACE, keys.RENDER_ORIGIN, keys.RENDER_MODE,
+            keys.RENDER_LINK_SCHEME, keys.RENDER_RENDERER_PRIVILEGE} <= set(m["event_attributes"])

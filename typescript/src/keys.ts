@@ -213,6 +213,14 @@ export const BINDING_VERSION = "trustabl.policy.binding.version";
 export const BINDING_REQUIRED = "trustabl.policy.binding.required";
 export const BINDING_SOURCE = "trustabl.policy.binding.source";
 
+/** Render (OTL-124): one event per time the host shows model, agent or tool output to a person. */
+export const RENDER_EVENT = "trustabl.render";
+export const RENDER_SURFACE = "trustabl.render.surface";
+export const RENDER_ORIGIN = "trustabl.render.origin";
+export const RENDER_MODE = "trustabl.render.mode";
+export const RENDER_LINK_SCHEME = "trustabl.render.link_scheme";
+export const RENDER_RENDERER_PRIVILEGE = "trustabl.render.renderer_privilege";
+
 /**
  * "pure", not "none": an omitted key already means "unknown", and
  * trustabl.bind.method=none means something else again.
@@ -230,6 +238,11 @@ const BINDING_TYPE_VALUES = [
 ] as const;
 const BINDING_SOURCE_VALUES = ["entrypoint", "inherited", "sidecar", "external"] as const;
 const COT_MODE_VALUES = ["explicit_cot", "latent", "symbolic", "hybrid", "none"] as const;
+const RENDER_SURFACE_VALUES = ["chat_stream", "chat_final", "chat_reload", "status_link", "other"] as const;
+const RENDER_ORIGIN_VALUES = ["model_output", "agent_reported", "tool_output"] as const;
+const RENDER_MODE_VALUES = ["text", "sanitized_html", "raw_html"] as const;
+const RENDER_LINK_SCHEME_VALUES = ["allowlisted", "unchecked", "none"] as const;
+const RENDER_RENDERER_PRIVILEGE_VALUES = ["sandboxed", "node_integration", "unknown"] as const;
 
 export type SideEffect = (typeof SIDE_EFFECT_VALUES)[number];
 export type ErrorClass = (typeof ERROR_CLASS_VALUES)[number];
@@ -237,6 +250,11 @@ export type ExitReason = (typeof EXIT_REASON_VALUES)[number];
 export type BindingType = (typeof BINDING_TYPE_VALUES)[number];
 export type BindingSource = (typeof BINDING_SOURCE_VALUES)[number];
 export type CotMode = (typeof COT_MODE_VALUES)[number];
+export type RenderSurface = (typeof RENDER_SURFACE_VALUES)[number];
+export type RenderOrigin = (typeof RENDER_ORIGIN_VALUES)[number];
+export type RenderMode = (typeof RENDER_MODE_VALUES)[number];
+export type RenderLinkScheme = (typeof RENDER_LINK_SCHEME_VALUES)[number];
+export type RendererPrivilege = (typeof RENDER_RENDERER_PRIVILEGE_VALUES)[number];
 
 // Typed as sets of string so a JavaScript caller's unchecked value can be
 // tested with .has() without a cast.
@@ -246,6 +264,11 @@ export const EXIT_REASONS: ReadonlySet<string> = new Set(EXIT_REASON_VALUES);
 export const BINDING_TYPES: ReadonlySet<string> = new Set(BINDING_TYPE_VALUES);
 export const BINDING_SOURCES: ReadonlySet<string> = new Set(BINDING_SOURCE_VALUES);
 export const COT_MODES: ReadonlySet<string> = new Set(COT_MODE_VALUES);
+export const RENDER_SURFACES: ReadonlySet<string> = new Set(RENDER_SURFACE_VALUES);
+export const RENDER_ORIGINS: ReadonlySet<string> = new Set(RENDER_ORIGIN_VALUES);
+export const RENDER_MODES: ReadonlySet<string> = new Set(RENDER_MODE_VALUES);
+export const RENDER_LINK_SCHEMES: ReadonlySet<string> = new Set(RENDER_LINK_SCHEME_VALUES);
+export const RENDER_RENDERER_PRIVILEGES: ReadonlySet<string> = new Set(RENDER_RENDERER_PRIVILEGE_VALUES);
 // Plain strings, not types: these values arrive in another process's answer at
 // run time, so they are filtered, never typed by a caller.
 export const CONSTRAINT_DECISIONS: ReadonlySet<string> = new Set(["allow", "deny", "approve"]);
