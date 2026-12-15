@@ -82,6 +82,19 @@ mark_render(span, surface="status_link", origin="agent_reported", mode="text",
             link_scheme="unchecked")
 ```
 
+When a template engine evaluates a field, call `mark_template_eval` on the span
+of the task or tool that rendered it, once per field. `input_origin` is where
+the template text came from (not the values it inserts) and `render_passes` is
+the field's total passes, counting other components' passes. Calls on one span
+merge: differing origins become `mixed`, passes keep the highest,
+`context_secrets=True` sticks, and the renderer with the most passes stays (the
+earlier one on a tie). It never records the template or its values:
+
+```python
+mark_template_eval(span, input_origin="operator", render_passes=1,
+                   renderer="task_runner", context_secrets=True)
+```
+
 ### Identity, Admitter, Bound Estate, Collaboration, Intent (batch D)
 
 Labels for five control-plane features, emitted by the control plane or a PEP on spans it already
@@ -229,6 +242,10 @@ mark_intent(span, rule_id="r-017", rule_source="observed", task_profile="repo-wo
 | `trustabl.render.mode` | `trustabl.render` event | `text`, `sanitized_html`, `raw_html` |
 | `trustabl.render.link_scheme` | `trustabl.render` event | `allowlisted`, `unchecked`, `none` (links only) |
 | `trustabl.render.renderer_privilege` | `trustabl.render` event | `sandboxed`, `node_integration`, `unknown` |
+| `trustabl.template_eval.input_origin` | task / tool span that rendered a template field | Where did the template text come from? `operator`, `run_conf`, `external_content`, `model_output`, `tool_output`, `mixed` |
+| `trustabl.template_eval.render_passes` | task / tool span that rendered a template field | How many template-engine passes the field had in total (1 is normal; 2+ means filled-in values were evaluated again) |
+| `trustabl.template_eval.renderer` | task / tool span that rendered a template field | Which component ran the engine: `task_runner`, `decorator`, `harness`, `tool` |
+| `trustabl.template_eval.context_secrets` | task / tool span that rendered a template field | Could the template context reach connections, variables or the environment? |
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |

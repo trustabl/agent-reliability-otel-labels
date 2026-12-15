@@ -28,7 +28,7 @@ service hosts an agent. Low urgency, not low value.
 
 ## What every binding implements
 
-Eight entry points, same names, same semantics:
+Nine entry points, same names, same semantics:
 
 | Entry point | Does |
 |---|---|
@@ -39,6 +39,7 @@ Eight entry points, same names, same semantics:
 | `markConstraint(span, labels)` | copies a Guard answer's `trustabl_constraint` onto a tool call: known keys and values only, never an error, first decision stands; the data class becomes a sorted, de-duplicated list |
 | `bindAuthority(span, bindings)` | one `trustabl.policy.binding` event per policy |
 | `markRender(span, {...})` | one `trustabl.render` event per display of agent output: surface, origin, mode, and optionally link scheme and renderer privilege; never the text or link |
+| `markTemplateEval(span, {...})` | the four `trustabl.template_eval.*` attributes for one template-field evaluation; repeat calls on one span merge (origins that differ become `mixed`, passes keep the highest, `context_secrets` true sticks, the renderer with the most passes stays, the earlier one on a tie); never the template or its values |
 | `Run` / `markRunEnd` / `markHandoff` | run id, step order, outcome, delegation |
 
 And five behaviours that are not optional:
