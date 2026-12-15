@@ -295,6 +295,8 @@ func TestGovernanceEnumsMatchTheManifest(t *testing.T) {
 	check("catalog_launch_result", sortedStrings(catalogLaunchResults))
 	check("obligation_status", sortedStrings(obligationStatuses))
 	check("obligation_trigger", sortedStrings(obligationTriggers))
+	check("obligation_protection", sortedStrings(obligationProtections))
+	check("obligation_path", sortedStrings(obligationPaths))
 }
 
 func TestFeatureGroupsInTheManifestMatchTheKeysModule(t *testing.T) {
@@ -316,6 +318,29 @@ func TestFeatureGroupsInTheManifestMatchTheKeysModule(t *testing.T) {
 			if !slices.Contains(attrsList, n) || !slices.Contains(defined, n) {
 				t.Errorf("%s: %s is not in both the manifest attributes and keys.go", name, n)
 			}
+		}
+	}
+}
+
+func TestTheObligationPathGroupIsInTheManifestAndTheKeysModule(t *testing.T) {
+	var group struct {
+		Attributes []string `json:"attributes"`
+	}
+	if err := json.Unmarshal(govManifest(t)["obligation_path"], &group); err != nil {
+		t.Fatal(err)
+	}
+	var attrsList []string
+	if err := json.Unmarshal(govManifest(t)["attributes"], &attrsList); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"trustabl.obligation.path", "trustabl.obligation.protection"}
+	if got := slices.Sorted(slices.Values(group.Attributes)); !slices.Equal(got, want) {
+		t.Errorf("obligation_path group = %v, want %v", got, want)
+	}
+	defined := definedStrings(t)
+	for _, n := range group.Attributes {
+		if !slices.Contains(attrsList, n) || !slices.Contains(defined, n) {
+			t.Errorf("obligation_path: %s is not in both the manifest attributes and keys.go", n)
 		}
 	}
 }

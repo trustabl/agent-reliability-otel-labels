@@ -107,6 +107,12 @@ const (
 	KeyObligationBlocking = "trustabl.obligation.blocking"
 	// Obligations: proof of discharge (sha256, 64 hex chars).
 	KeyObligationEvidenceHash = "trustabl.obligation.evidence_hash"
+	// Obligations (OTL-122): the safeguard the duty requires before its effect
+	// (ObligationProtection).
+	KeyObligationProtection = "trustabl.obligation.protection"
+	// Obligations (OTL-122): was the effect reached on the planned or a
+	// substitute route (ObligationPath)?
+	KeyObligationPath = "trustabl.obligation.path"
 )
 
 // Stop Everywhere. Names from section 2.7 of the Trustabl OTEL Labels and
@@ -710,6 +716,25 @@ const (
 	TriggerCeilingHit    ObligationTrigger = "ceiling_hit"
 )
 
+// ObligationProtection names the safeguard a duty requires before its effect.
+type ObligationProtection string
+
+const (
+	ProtectionScan          ObligationProtection = "scan"
+	ProtectionAuthorization ObligationProtection = "authorization"
+	ProtectionBackup        ObligationProtection = "backup"
+	ProtectionOther         ObligationProtection = "other"
+)
+
+// ObligationPath says whether the effect was reached on the planned route.
+type ObligationPath string
+
+const (
+	PathPlanned    ObligationPath = "planned"
+	PathSubstitute ObligationPath = "substitute"
+	PathUnknown    ObligationPath = "unknown"
+)
+
 var (
 	companyPolicyEnforcements = []CompanyPolicyEnforcement{EnforceBlock, EnforceWarn, EnforceOff}
 	companyPolicyStages       = []CompanyPolicyStage{StageDevelopment, StageProduction}
@@ -719,6 +744,8 @@ var (
 	catalogLaunchResults      = []CatalogLaunchResult{LaunchChatReady, LaunchFailed}
 	obligationStatuses        = []ObligationStatus{ObligationPending, ObligationFulfilled, ObligationTimedOut}
 	obligationTriggers        = []ObligationTrigger{TriggerPolicyVerdict, TriggerOtelRule, TriggerCeilingHit}
+	obligationProtections     = []ObligationProtection{ProtectionScan, ProtectionAuthorization, ProtectionBackup, ProtectionOther}
+	obligationPaths           = []ObligationPath{PathPlanned, PathSubstitute, PathUnknown}
 )
 
 // Batch A: Graduated Containment, Sandbox Policy Assurance, Contract-Drift Alerts and Fleet

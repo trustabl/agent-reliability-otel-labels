@@ -172,6 +172,12 @@ OBLIGATION_TRIGGER = "trustabl.obligation.trigger"
 OBLIGATION_BLOCKING = "trustabl.obligation.blocking"
 #: Obligations: proof of discharge (sha256, 64 hex chars).
 OBLIGATION_EVIDENCE_HASH = "trustabl.obligation.evidence_hash"
+#: Obligations (OTL-122): the safeguard the duty requires before its effect
+#: (enum OBLIGATION_PROTECTIONS).
+OBLIGATION_PROTECTION = "trustabl.obligation.protection"
+#: Obligations (OTL-122): was the effect reached on the planned or a substitute
+#: route (enum OBLIGATION_PATHS)?
+OBLIGATION_PATH = "trustabl.obligation.path"
 
 # Stop Everywhere. Names from section 2.7 of the Trustabl OTEL Labels and Rules
 # Complete Collection unless marked PROPOSED. The stopped agent is identified by
@@ -369,6 +375,8 @@ CATALOG_GRANT_TYPES = frozenset({"role", "personal", "all_employees"})
 CATALOG_LAUNCH_RESULTS = frozenset({"chat_ready", "failed"})
 OBLIGATION_STATUSES = frozenset({"pending", "fulfilled", "timed_out"})
 OBLIGATION_TRIGGERS = frozenset({"policy_verdict", "otel_rule", "ceiling_hit"})
+OBLIGATION_PROTECTIONS = frozenset({"scan", "authorization", "backup", "other"})
+OBLIGATION_PATHS = frozenset({"planned", "substitute", "unknown"})
 
 # Batch A: Graduated Containment, Sandbox Policy Assurance, Contract-Drift Alerts and Fleet
 # Watch. Names and values from sections 2.1, 2.4, 2.5 and 2.6 of the Trustabl OTEL Labels and

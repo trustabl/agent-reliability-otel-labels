@@ -35,6 +35,8 @@ export type {
   HookStatus,
   IdentityBindingKind,
   IdentityDebtCode,
+  ObligationPath,
+  ObligationProtection,
   ObligationStatus,
   ObligationTrigger,
   PayloadType,

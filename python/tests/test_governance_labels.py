@@ -190,6 +190,8 @@ def test_governance_enums_match_the_manifest():
     assert set(m["catalog_launch_result"]) == set(keys.CATALOG_LAUNCH_RESULTS)
     assert set(m["obligation_status"]) == set(keys.OBLIGATION_STATUSES)
     assert set(m["obligation_trigger"]) == set(keys.OBLIGATION_TRIGGERS)
+    assert set(m["obligation_protection"]) == set(keys.OBLIGATION_PROTECTIONS)
+    assert set(m["obligation_path"]) == set(keys.OBLIGATION_PATHS)
 
 
 def test_feature_groups_in_the_manifest_match_the_keys_module():
@@ -199,3 +201,11 @@ def test_feature_groups_in_the_manifest_match_the_keys_module():
     assert grouped <= set(m["attributes"])
     defined = {v for v in vars(keys).values() if isinstance(v, str)}
     assert grouped <= defined
+
+
+def test_the_obligation_path_group_is_in_the_manifest_and_the_keys_module():
+    m = json.loads(MANIFEST.read_text())
+    group = set(m["obligation_path"]["attributes"])
+    assert group == {"trustabl.obligation.protection", "trustabl.obligation.path"}
+    assert group <= set(m["attributes"])
+    assert group <= {v for v in vars(keys).values() if isinstance(v, str)}

@@ -241,6 +241,8 @@ it("test_governance_enums_match_the_manifest", () => {
   eq(m.catalog_launch_result, keys.CATALOG_LAUNCH_RESULTS);
   eq(m.obligation_status, keys.OBLIGATION_STATUSES);
   eq(m.obligation_trigger, keys.OBLIGATION_TRIGGERS);
+  eq(m.obligation_protection, keys.OBLIGATION_PROTECTIONS);
+  eq(m.obligation_path, keys.OBLIGATION_PATHS);
 });
 
 it("test_feature_groups_in_the_manifest_match_the_keys_module", () => {
@@ -251,5 +253,16 @@ it("test_feature_groups_in_the_manifest_match_the_keys_module", () => {
       expect(m.attributes).toContain(name);
       expect(defined.has(name)).toBe(true);
     }
+  }
+});
+
+it("test_the_obligation_path_group_is_in_the_manifest_and_the_keys_module", () => {
+  const m = JSON.parse(readFileSync(MANIFEST, "utf8"));
+  const group = new Set<string>(m.obligation_path.attributes);
+  expect(group).toEqual(new Set(["trustabl.obligation.protection", "trustabl.obligation.path"]));
+  const defined = new Set<unknown>(Object.values(keys).filter((v) => typeof v === "string"));
+  for (const name of group) {
+    expect(m.attributes).toContain(name);
+    expect(defined.has(name)).toBe(true);
   }
 });
