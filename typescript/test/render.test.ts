@@ -52,6 +52,7 @@ it("test_a_status_link_records_its_scheme_check", () => {
 it.each([
   ["surface", "sidebar"], ["origin", "operator"], ["mode", "html"],
   ["linkScheme", "javascript"], ["rendererPrivilege", "root"],
+  ["surface", undefined], ["origin", undefined], ["mode", undefined],
 ])("test_rejects_an_unknown_render_value %s=%s", (field, value) => {
   const { tracer, exporter } = tracing();
   const args = { surface: "chat_final", origin: "model_output", mode: "text", [field]: value };

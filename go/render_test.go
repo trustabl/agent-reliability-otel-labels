@@ -99,6 +99,15 @@ func TestRejectsAnUnknownRenderValue(t *testing.T) {
 	r = base
 	r.RendererPrivilege = "root"
 	cases["renderer_privilege"] = r
+	r = base
+	r.Surface = ""
+	cases["surface_missing"] = r
+	r = base
+	r.Origin = ""
+	cases["origin_missing"] = r
+	r = base
+	r.Mode = ""
+	cases["mode_missing"] = r
 	for name, bad := range cases {
 		t.Run(name, func(t *testing.T) {
 			tracer, exporter := tracing(t)

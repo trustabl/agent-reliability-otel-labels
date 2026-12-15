@@ -60,6 +60,7 @@ def test_a_status_link_records_its_scheme_check(tracing):
 @pytest.mark.parametrize("field,value", [
     ("surface", "sidebar"), ("origin", "operator"), ("mode", "html"),
     ("link_scheme", "javascript"), ("renderer_privilege", "root"),
+    ("surface", None), ("origin", None), ("mode", None),
 ])
 def test_rejects_an_unknown_render_value(tracing, field, value):
     tracer, exporter = tracing

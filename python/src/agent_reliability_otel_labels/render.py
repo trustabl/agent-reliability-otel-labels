@@ -35,7 +35,7 @@ def mark_render(span, *, surface, origin, mode, link_scheme=None,
     attrs = {}
     for name, key, allowed in _RENDER_VALUES:
         value = given[name]
-        if value is None:
+        if value is None and name in ("link_scheme", "renderer_privilege"):
             continue
         if value not in allowed:
             raise ValueError(
