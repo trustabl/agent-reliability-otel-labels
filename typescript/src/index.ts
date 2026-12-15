@@ -51,6 +51,8 @@ export type {
   StopPepReason,
   StopPepStatus,
   StopScope,
+  TemplateEvalInputOrigin,
+  TemplateEvalRenderer,
 } from "./keys.js";
 
 export { CanonicalizationError, canonicalFp, canonicalJson, stripVolatile } from "./canonical.js";

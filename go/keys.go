@@ -282,20 +282,53 @@ const (
 	RendererUnknown         RendererPrivilege = "unknown"
 )
 
+// Template evaluation (OTL-125). Not trustabl.template.*, which names the
+// Parameterized Template an agent was bound from.
+const (
+	KeyTemplateEvalInputOrigin    = "trustabl.template_eval.input_origin"
+	KeyTemplateEvalRenderPasses   = "trustabl.template_eval.render_passes"
+	KeyTemplateEvalRenderer       = "trustabl.template_eval.renderer"
+	KeyTemplateEvalContextSecrets = "trustabl.template_eval.context_secrets"
+)
+
+// TemplateEvalInputOrigin says where the text the engine evaluated came from.
+type TemplateEvalInputOrigin string
+
+const (
+	TemplateEvalOperator        TemplateEvalInputOrigin = "operator"
+	TemplateEvalRunConf         TemplateEvalInputOrigin = "run_conf"
+	TemplateEvalExternalContent TemplateEvalInputOrigin = "external_content"
+	TemplateEvalModelOutput     TemplateEvalInputOrigin = "model_output"
+	TemplateEvalToolOutput      TemplateEvalInputOrigin = "tool_output"
+	TemplateEvalMixed           TemplateEvalInputOrigin = "mixed"
+)
+
+// TemplateEvalRenderer names the component that ran the template engine.
+type TemplateEvalRenderer string
+
+const (
+	TemplateEvalTaskRunner TemplateEvalRenderer = "task_runner"
+	TemplateEvalDecorator  TemplateEvalRenderer = "decorator"
+	TemplateEvalHarness    TemplateEvalRenderer = "harness"
+	TemplateEvalTool       TemplateEvalRenderer = "tool"
+)
+
 // The valid values of each enum, checked at run time because a value built
 // from a string literal compiles whatever it says.
 var (
-	sideEffects        = []SideEffect{Pure, Read, Write, Irreversible}
-	errorClasses       = []ErrorClass{Timeout, Class4xx, Class5xx, Empty, Schema, Auth}
-	exitReasons        = []ExitReason{FinalAnswer, MaxSteps, PolicyStop, Error}
-	bindingTypes       = []BindingType{Sandbox, ContentSafety, ToolGrants, Retention, DataSecurity, Custom}
-	bindingSources     = []BindingSource{Entrypoint, Inherited, Sidecar, External}
-	cotModes           = []CotMode{ModeExplicitCot, ModeLatent, ModeSymbolic, ModeHybrid, ModeNone}
-	renderSurfaces     = []RenderSurface{RenderChatStream, RenderChatFinal, RenderChatReload, RenderStatusLink, RenderOther}
-	renderOrigins      = []RenderOrigin{OriginModelOutput, OriginAgentReported, OriginToolOutput}
-	renderModes        = []RenderMode{RenderText, RenderSanitizedHTML, RenderRawHTML}
-	renderLinkSchemes  = []RenderLinkScheme{LinkSchemeAllowlisted, LinkSchemeUnchecked, LinkSchemeNone}
-	rendererPrivileges = []RendererPrivilege{RendererSandboxed, RendererNodeIntegration, RendererUnknown}
+	sideEffects              = []SideEffect{Pure, Read, Write, Irreversible}
+	errorClasses             = []ErrorClass{Timeout, Class4xx, Class5xx, Empty, Schema, Auth}
+	exitReasons              = []ExitReason{FinalAnswer, MaxSteps, PolicyStop, Error}
+	bindingTypes             = []BindingType{Sandbox, ContentSafety, ToolGrants, Retention, DataSecurity, Custom}
+	bindingSources           = []BindingSource{Entrypoint, Inherited, Sidecar, External}
+	cotModes                 = []CotMode{ModeExplicitCot, ModeLatent, ModeSymbolic, ModeHybrid, ModeNone}
+	renderSurfaces           = []RenderSurface{RenderChatStream, RenderChatFinal, RenderChatReload, RenderStatusLink, RenderOther}
+	renderOrigins            = []RenderOrigin{OriginModelOutput, OriginAgentReported, OriginToolOutput}
+	renderModes              = []RenderMode{RenderText, RenderSanitizedHTML, RenderRawHTML}
+	renderLinkSchemes        = []RenderLinkScheme{LinkSchemeAllowlisted, LinkSchemeUnchecked, LinkSchemeNone}
+	rendererPrivileges       = []RendererPrivilege{RendererSandboxed, RendererNodeIntegration, RendererUnknown}
+	templateEvalInputOrigins = []TemplateEvalInputOrigin{TemplateEvalOperator, TemplateEvalRunConf, TemplateEvalExternalContent, TemplateEvalModelOutput, TemplateEvalToolOutput, TemplateEvalMixed}
+	templateEvalRenderers    = []TemplateEvalRenderer{TemplateEvalTaskRunner, TemplateEvalDecorator, TemplateEvalHarness, TemplateEvalTool}
 
 	// Plain strings, not types: these values arrive in another process's answer
 	// at run time, so they are filtered, never typed by a caller.

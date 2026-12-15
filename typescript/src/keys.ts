@@ -221,6 +221,12 @@ export const RENDER_MODE = "trustabl.render.mode";
 export const RENDER_LINK_SCHEME = "trustabl.render.link_scheme";
 export const RENDER_RENDERER_PRIVILEGE = "trustabl.render.renderer_privilege";
 
+/** Template evaluation (OTL-125). Not trustabl.template.*, which names the Parameterized Template an agent was bound from. */
+export const TEMPLATE_EVAL_INPUT_ORIGIN = "trustabl.template_eval.input_origin";
+export const TEMPLATE_EVAL_RENDER_PASSES = "trustabl.template_eval.render_passes";
+export const TEMPLATE_EVAL_RENDERER = "trustabl.template_eval.renderer";
+export const TEMPLATE_EVAL_CONTEXT_SECRETS = "trustabl.template_eval.context_secrets";
+
 /**
  * "pure", not "none": an omitted key already means "unknown", and
  * trustabl.bind.method=none means something else again.
@@ -243,6 +249,15 @@ const RENDER_ORIGIN_VALUES = ["model_output", "agent_reported", "tool_output"] a
 const RENDER_MODE_VALUES = ["text", "sanitized_html", "raw_html"] as const;
 const RENDER_LINK_SCHEME_VALUES = ["allowlisted", "unchecked", "none"] as const;
 const RENDER_RENDERER_PRIVILEGE_VALUES = ["sandboxed", "node_integration", "unknown"] as const;
+const TEMPLATE_EVAL_INPUT_ORIGIN_VALUES = [
+  "operator",
+  "run_conf",
+  "external_content",
+  "model_output",
+  "tool_output",
+  "mixed",
+] as const;
+const TEMPLATE_EVAL_RENDERER_VALUES = ["task_runner", "decorator", "harness", "tool"] as const;
 
 export type SideEffect = (typeof SIDE_EFFECT_VALUES)[number];
 export type ErrorClass = (typeof ERROR_CLASS_VALUES)[number];
@@ -255,6 +270,8 @@ export type RenderOrigin = (typeof RENDER_ORIGIN_VALUES)[number];
 export type RenderMode = (typeof RENDER_MODE_VALUES)[number];
 export type RenderLinkScheme = (typeof RENDER_LINK_SCHEME_VALUES)[number];
 export type RendererPrivilege = (typeof RENDER_RENDERER_PRIVILEGE_VALUES)[number];
+export type TemplateEvalInputOrigin = (typeof TEMPLATE_EVAL_INPUT_ORIGIN_VALUES)[number];
+export type TemplateEvalRenderer = (typeof TEMPLATE_EVAL_RENDERER_VALUES)[number];
 
 // Typed as sets of string so a JavaScript caller's unchecked value can be
 // tested with .has() without a cast.
@@ -269,6 +286,8 @@ export const RENDER_ORIGINS: ReadonlySet<string> = new Set(RENDER_ORIGIN_VALUES)
 export const RENDER_MODES: ReadonlySet<string> = new Set(RENDER_MODE_VALUES);
 export const RENDER_LINK_SCHEMES: ReadonlySet<string> = new Set(RENDER_LINK_SCHEME_VALUES);
 export const RENDER_RENDERER_PRIVILEGES: ReadonlySet<string> = new Set(RENDER_RENDERER_PRIVILEGE_VALUES);
+export const TEMPLATE_EVAL_INPUT_ORIGINS: ReadonlySet<string> = new Set(TEMPLATE_EVAL_INPUT_ORIGIN_VALUES);
+export const TEMPLATE_EVAL_RENDERERS: ReadonlySet<string> = new Set(TEMPLATE_EVAL_RENDERER_VALUES);
 // Plain strings, not types: these values arrive in another process's answer at
 // run time, so they are filtered, never typed by a caller.
 export const CONSTRAINT_DECISIONS: ReadonlySet<string> = new Set(["allow", "deny", "approve"]);
