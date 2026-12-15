@@ -258,6 +258,8 @@ markIntent(span, { ruleId: "r-017", ruleSource: "observed", taskProfile: "repo-w
 | `trustabl.obligation.trigger` | a span | `policy_verdict`, `otel_rule` or `ceiling_hit`: what created it. |
 | `trustabl.obligation.blocking` | a span | Is it gating right now? |
 | `trustabl.obligation.evidence_hash` | a span | sha256 proof of discharge; only on `fulfilled`. |
+| `trustabl.obligation.protection` | the effect's span | `scan`, `authorization`, `backup` or `other`: the safeguard the duty requires before its effect. |
+| `trustabl.obligation.path` | the effect's span | `planned`, `substitute` or `unknown`: was the effect reached on the workflow's own route? |
 | `trustabl.policy.binding` (event) | agent / sandbox root | Which signed policies were loaded? |
 | `trustabl.render` (event) | host span, one per display | How was model, agent or tool output shown to a person? |
 | `trustabl.render.surface` | `trustabl.render` event | `chat_stream`, `chat_final`, `chat_reload`, `status_link`, `other` |
@@ -289,13 +291,24 @@ id is 1 to 64 characters with no whitespace; a hash is a lowercase sha256 hex di
 plain numbers (the collection names no currency). A label you do not pass is not written; zero and
 `false` are real answers and are written.
 
+`trustabl.obligation.protection` and `trustabl.obligation.path` are not from the collection: they
+are the OTL-122 addition (attribute spec 1.8), for an effect reached by another route after a
+failure. Mark a duty fulfilled with `evidenceHash` only when the evidence is for this resource.
+Write `protection` and `path` only on the effect's span, with the status at that moment; a new
+resource gets a new obligation id, and each obligation gets its own span. A `protection` or `path`
+that is `null` or `undefined` is not written. Once a span records a `path`, a repeat call never
+weakens it: `path` keeps the riskiest value (`substitute` > `unknown` > `planned`), the status
+never moves to a less risky one (`timed_out` > `pending` > `fulfilled`), and `evidenceHash` is
+written only with `fulfilled`. A span with no `path` takes each call as given.
+
 ```typescript
 markCompanyPolicy(span, { version: "v12", enforcement: "block", stage: "production",
                           graceRemainingDays: 14, securityRule: true, agentId: "agent-7" });
 markBudget(span, { packId: "customer-facing-v3", meter: "money", remainingPct: 18 });
 markSpend(span, { reservationId: "rsv_01", functionTag: "airline", hitlRequired: true });
 markCatalogLaunch(span, { entryId: "cat_01", pinnedVersion: "v7", launchResult: "failed" });
-markObligation(span, { obligationId: "obl_01", status: "pending", blocking: true });
+markObligation(span, { obligationId: "obl_01", status: "pending", blocking: true,
+                       protection: "scan", path: "planned" });
 
 | `trustabl.hook.status` | endpoint spans | `enabled` or `disabled`: are the Level-1 hooks on? |
 | `trustabl.containment_level` | control-plane spans | `discover`, `constrain`, `isolate` or `graduate`: where on the ladder? |
