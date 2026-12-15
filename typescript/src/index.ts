@@ -69,6 +69,7 @@ export {
 export { markReasoning, type ReasoningOptions } from "./reasoning.js";
 export { markRender, type Render } from "./render.js";
 export { markTemplateEval, type TemplateEval } from "./template-eval.js";
+export { type EgressTls, markEgressTls } from "./egress.js";
 export { markConstraint } from "./constraint.js";
 
 export { type Binding, bindAuthority } from "./authority.js";
