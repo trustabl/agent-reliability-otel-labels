@@ -212,6 +212,7 @@ const CASES: [string, (s: Bad) => void][] = [
   ["path object", (s) => markObligation(s, { obligationId: "o", status: "pending", path: { p: "planned" } as Bad })],
   ["protection boolean", (s) => markObligation(s, { obligationId: "o", status: "pending", protection: true as Bad })],
   ["path empty", (s) => markObligation(s, { obligationId: "o", status: "pending", path: "" as Bad })],
+  ["protection empty", (s) => markObligation(s, { obligationId: "o", status: "pending", protection: "" as Bad })],
 ];
 
 /** A recording span that does not expose its attributes, which the API allows. */
@@ -254,31 +255,41 @@ for (const [first, second, kept] of PATHS) {
   });
 }
 
-it("test_a_repeat_obligation_call_never_marks_an_unmet_effect_fulfilled", () => {
-  // path is a snapshot taken at the effect: a protection met later does not
-  // clear it. The call's evidenceHash is not written with a kept status.
+it("test_a_fulfilled_call_after_a_recorded_path_is_written_as_given", () => {
+  // Only path is merged: status and evidenceHash are written as given.
   const a = twoCalls(
     { status: "pending", protection: "scan", path: "substitute" },
     { status: "fulfilled", evidenceHash: H },
   );
-  expect(a["trustabl.obligation.status"]).toBe("pending");
+  expect(a["trustabl.obligation.status"]).toBe("fulfilled");
+  expect(a["trustabl.obligation.evidence_hash"]).toBe(H);
   expect(a["trustabl.obligation.path"]).toBe("substitute");
-  expect(Object.hasOwn(a, "trustabl.obligation.evidence_hash")).toBe(false);
 });
 
-const STATUSES: [ObligationStatus, ObligationStatus, ObligationStatus][] = [
-  ["timed_out", "pending", "timed_out"],
-  ["pending", "timed_out", "timed_out"],
-  ["fulfilled", "pending", "pending"],
-  ["timed_out", "fulfilled", "timed_out"],
+const STATUSES: [ObligationStatus, ObligationStatus][] = [
+  ["timed_out", "pending"],
+  ["pending", "timed_out"],
+  ["fulfilled", "pending"],
+  ["timed_out", "fulfilled"],
 ];
 
-for (const [first, second, kept] of STATUSES) {
-  it(`test_a_repeat_obligation_call_keeps_the_riskiest_status_once_a_path_is_recorded: ${first}, ${second}`, () => {
+for (const [first, second] of STATUSES) {
+  it(`test_status_is_last_call_wins_even_with_a_recorded_path: ${first}, ${second}`, () => {
     const a = twoCalls({ status: first, path: "planned" }, { status: second });
-    expect(a["trustabl.obligation.status"]).toBe(kept);
+    expect(a["trustabl.obligation.status"]).toBe(second);
   });
 }
+
+it("test_a_different_obligation_on_the_span_takes_its_own_path", () => {
+  const { tracer, exporter } = tracing();
+  withSpan(tracer, "execute_tool upload", (span) => {
+    markObligation(span, { obligationId: "obl_A", status: "pending", path: "substitute" });
+    markObligation(span, { obligationId: "obl_B", status: "pending", path: "planned" });
+  });
+  const a = finished(exporter).attributes;
+  expect(a["trustabl.obligation.id"]).toBe("obl_B");
+  expect(a["trustabl.obligation.path"]).toBe("planned");
+});
 
 it("test_without_a_recorded_path_a_repeat_obligation_call_is_written_as_given", () => {
   // Lifecycle spans keep the existing behaviour: the last call wins.
@@ -292,29 +303,43 @@ it("test_without_a_recorded_path_a_repeat_obligation_call_is_written_as_given", 
 });
 
 const WRONG: [unknown, unknown][] = [
-  [["substitute"], "pending"],
-  [5, "pending"],
-  ["detour", "pending"],
-  ["substitute", 7],
-  ["substitute", ["pending"]],
+  ["obl_scan_01", ["substitute"]],
+  ["obl_scan_01", 5],
+  ["obl_scan_01", "detour"],
+  [1, "substitute"],
+  [["obl_scan_01"], "substitute"],
 ];
 
-for (const [path, status] of WRONG) {
-  it(`test_a_recorded_obligation_path_or_status_of_the_wrong_type_is_ignored: ${JSON.stringify([path, status])}`, () => {
-    // A recorded value that is not a known string counts as absent.
+for (const [id, path] of WRONG) {
+  it(`test_a_recorded_obligation_id_or_path_of_the_wrong_type_is_ignored: ${JSON.stringify([id, path])}`, () => {
+    // A recorded path that is not a known string counts as absent, and a
+    // recorded id that is not a string is no match: the given path is written.
     const { tracer, exporter } = tracing();
     withSpan(tracer, "execute_tool upload", (span) => {
       span.setAttributes({
+        "trustabl.obligation.id": id as Bad,
         "trustabl.obligation.path": path as Bad,
-        "trustabl.obligation.status": status as Bad,
       });
-      markObligation(span, { obligationId: "obl_scan_01", status: "fulfilled", evidenceHash: H });
+      markObligation(span, { obligationId: "obl_scan_01", status: "pending", path: "planned" });
     });
-    const a = finished(exporter).attributes;
-    expect(a["trustabl.obligation.status"]).toBe("fulfilled");
-    expect(a["trustabl.obligation.evidence_hash"]).toBe(H);
+    expect(finished(exporter).attributes["trustabl.obligation.path"]).toBe("planned");
   });
 }
+
+it("test_an_explicit_null_protection_or_path_is_not_written", () => {
+  const { tracer, exporter } = tracing();
+  withSpan(tracer, "execute_tool upload", (span) =>
+    markObligation(span, {
+      obligationId: "obl_scan_01",
+      status: "pending",
+      protection: null as Bad,
+      path: null as Bad,
+    }),
+  );
+  const a = finished(exporter).attributes;
+  expect(Object.hasOwn(a, "trustabl.obligation.protection")).toBe(false);
+  expect(Object.hasOwn(a, "trustabl.obligation.path")).toBe(false);
+});
 
 it("test_an_unreadable_span_takes_each_obligation_call_as_given", () => {
   // A limit, not a goal: with nothing to merge with, a later call overwrites.

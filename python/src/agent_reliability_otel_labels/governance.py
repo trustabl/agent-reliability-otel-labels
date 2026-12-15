@@ -215,19 +215,23 @@ def mark_catalog_launch(span, *, entry_id, pinned_version=None, grant_type=None,
     ], agent_id)
 
 
-#: Riskiest last. A recorded path or status is never replaced by a lower one.
+#: Riskiest last. A recorded path is never replaced by a lower one.
 _PATH_RISK = {"planned": 0, "unknown": 1, "substitute": 2}
-_STATUS_RISK = {"fulfilled": 0, "pending": 1, "timed_out": 2}
 
 
-def _recorded(span, key, rank):
-    """The value already on the span if it is one of rank's strings, else None."""
-    value = _existing(span, key)
-    return value if isinstance(value, str) and value in rank else None
+def _recorded_path(span, obligation_id):
+    """The path the span records for obligation_id, else None: a path that is
+    not one of its strings, or one recorded for another obligation, counts as
+    absent."""
+    recorded_id = _existing(span, keys.OBLIGATION_ID)
+    if not isinstance(recorded_id, str) or recorded_id != obligation_id:
+        return None
+    path = _existing(span, keys.OBLIGATION_PATH)
+    return path if isinstance(path, str) and path in _PATH_RISK else None
 
 
-def _riskier(recorded, given, rank):
-    if recorded is None or (given is not None and rank[given] >= rank[recorded]):
+def _riskier_path(recorded, given):
+    if recorded is None or (given is not None and _PATH_RISK[given] >= _PATH_RISK[recorded]):
         return given
     return recorded
 
@@ -251,17 +255,16 @@ def mark_obligation(span, *, obligation_id, status, trigger=None, blocking=None,
     of it), with the status as it stands then; use a new obligation_id per
     protection and resource, and one obligation per span.
 
-    None means not given, and nothing is written for it. A value of the wrong
-    type raises ValueError and writes nothing.
+    None means not given, and nothing is written for it. An invalid value
+    (unknown, wrong type, or "") raises ValueError and writes nothing.
 
-    Repeat calls on one span: once the span records a path, that snapshot is
-    never weakened. path keeps the riskiest value (substitute > unknown >
-    planned) and status never goes to a less risky one (timed_out > pending >
-    fulfilled); evidence_hash is written only when the status written is
-    "fulfilled". The other keys are written as given. A span with no recorded
-    path (a lifecycle span) takes each call as given, the last call winning. A
-    recorded path or status that is not one of its strings counts as absent,
-    and a span whose attributes cannot be read takes each call as given.
+    Repeat calls on one span: when the span already records a path for the
+    same obligation_id, path keeps the riskiest value (substitute > unknown >
+    planned). Everything else, status and evidence_hash included, is written
+    as given, the last call winning. A span that records no path, or a path
+    for another obligation, takes each call as given. A recorded id or path
+    that is not one of its strings counts as absent, and a span whose
+    attributes cannot be read takes each call as given.
     """
     if _unusable(span):
         return
@@ -281,13 +284,8 @@ def mark_obligation(span, *, obligation_id, status, trigger=None, blocking=None,
         _check_enum("path", path, keys.OBLIGATION_PATHS)
     if agent_id is not None:
         _check_id("agent_id", agent_id)
-    recorded_path = _recorded(span, keys.OBLIGATION_PATH, _PATH_RISK)
-    if recorded_path is not None:  # the effect's snapshot: never weaken it
-        path = _riskier(recorded_path, path, _PATH_RISK)
-        recorded_status = _recorded(span, keys.OBLIGATION_STATUS, _STATUS_RISK)
-        status = _riskier(recorded_status, status, _STATUS_RISK)
-        if status != "fulfilled":
-            evidence_hash = None
+    # The effect's snapshot: a repeat call never weakens its path.
+    path = _riskier_path(_recorded_path(span, obligation_id), path)
     _write(span, [
         (keys.OBLIGATION_ID, obligation_id), (keys.OBLIGATION_STATUS, status),
         (keys.OBLIGATION_TRIGGER, trigger), (keys.OBLIGATION_BLOCKING, blocking),

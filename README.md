@@ -633,13 +633,14 @@ plain numbers (the collection names no currency). A label you do not pass is not
 
 `trustabl.obligation.protection` and `trustabl.obligation.path` are not from the collection: they
 are the OTL-122 addition (attribute spec 1.8), for an effect reached by another route after a
-failure. Mark a duty fulfilled with `evidence_hash` only when the evidence is for this resource.
-Write `protection` and `path` only on the effect's span, with the status at that moment; a new
-resource gets a new obligation id, and each obligation gets its own span. A missing value (`None`,
-`null`/`undefined`, Go's `""`) is not written. Once a span records a `path`, a repeat call never
-weakens it: `path` keeps the riskiest value (`substitute` > `unknown` > `planned`), the status never
-moves to a less risky one (`timed_out` > `pending` > `fulfilled`), and `evidence_hash` is written
-only with `fulfilled`. A span with no `path` takes each call as given.
+failure. Mark a duty fulfilled with `evidence_hash` only when the evidence is for this resource;
+evidence for another resource leaves it pending. Write `protection` and `path` only on the effect's
+span, with the status at that moment; a new resource gets a new obligation id, and each obligation
+gets its own span. A missing value (`None`, `null`/`undefined`, Go's `""`) is not written. When a
+span already records a `path` for the same obligation id, a repeat call keeps the riskiest `path`
+(`substitute` > `unknown` > `planned`); everything else, the status and `evidence_hash` included, is
+written as given, the last call winning. A span with no `path`, or a `path` for another obligation,
+takes each call as given, and so does a span whose attributes cannot be read.
 
 ```python
 mark_company_policy(span, version="v12", enforcement="block", stage="production",
@@ -674,6 +675,7 @@ _ = otellabels.MarkCatalogLaunch(span, otellabels.CatalogLaunch{EntryID: "cat_01
 _ = otellabels.MarkObligation(span, otellabels.ObligationState{ObligationID: "obl_01",
 	Status: otellabels.ObligationPending, Blocking: &blocking,
 	Protection: otellabels.ProtectionScan, Path: otellabels.PathPlanned})
+```
 
 ### Feature labels, batch A (Graduated Containment, Sandbox Assurance, Contract-Drift, Fleet Watch)
 
@@ -800,7 +802,7 @@ spec addition when this ships.
 
 | Binding | State |
 |---|---|
-| Python | implemented, 508 tests |
+| Python | implemented, 511 tests |
 | TypeScript | implemented; run against a real Vercel AI SDK agent with a scripted model |
 | Go | implemented; run against a real Google ADK agent with a scripted model |
 

@@ -307,27 +307,35 @@ type ObligationState struct {
 	AgentID string
 }
 
-// Riskiest last. A recorded path or status is never replaced by a lower one.
-var (
-	obligationPathRisk   = map[string]int{string(PathPlanned): 0, string(PathUnknown): 1, string(PathSubstitute): 2}
-	obligationStatusRisk = map[string]int{string(ObligationFulfilled): 0, string(ObligationPending): 1, string(ObligationTimedOut): 2}
-)
+// Riskiest last. A recorded path is never replaced by a lower one.
+var obligationPathRisk = map[string]int{string(PathPlanned): 0, string(PathUnknown): 1, string(PathSubstitute): 2}
 
-// recordedRisk is the value already on the span if it is one of rank's
-// strings, else "".
-func recordedRisk(span trace.Span, key string, rank map[string]int) string {
+// recordedString is the string already on the span under key, else "".
+func recordedString(span trace.Span, key string) string {
 	v, found, _ := existing(span, attribute.Key(key))
 	if !found || v.Type() != attribute.STRING {
-		return ""
-	}
-	if _, ok := rank[v.AsString()]; !ok {
 		return ""
 	}
 	return v.AsString()
 }
 
-func riskier(recorded, given string, rank map[string]int) string {
-	if recorded == "" || (given != "" && rank[given] >= rank[recorded]) {
+// recordedPath is the path the span records for obligationID, else "": a path
+// that is not one of its strings, or one recorded for another obligation,
+// counts as absent.
+func recordedPath(span trace.Span, obligationID string) string {
+	if recordedString(span, KeyObligationID) != obligationID {
+		return ""
+	}
+	p := recordedString(span, KeyObligationPath)
+	if _, ok := obligationPathRisk[p]; !ok {
+		return ""
+	}
+	return p
+}
+
+// riskierPath keeps the recorded path unless the given one is at least as risky.
+func riskierPath(recorded, given string) string {
+	if recorded == "" || (given != "" && obligationPathRisk[given] >= obligationPathRisk[recorded]) {
 		return given
 	}
 	return recorded
@@ -347,14 +355,13 @@ func riskier(recorded, given string, rank map[string]int) string {
 // An empty optional field means not given, and nothing is written for it. An
 // invalid value returns an error and writes nothing.
 //
-// Repeat calls on one span: once the span records a path, that snapshot is
-// never weakened. Path keeps the riskiest value (substitute > unknown >
-// planned) and Status never goes to a less risky one (timed_out > pending >
-// fulfilled); EvidenceHash is written only when the status written is
-// fulfilled. The other keys are written as given. A span with no recorded
-// path (a lifecycle span) takes each call as given, the last call winning. A
-// recorded path or status that is not one of its strings counts as absent,
-// and a span whose attributes cannot be read takes each call as given.
+// Repeat calls on one span: when the span already records a path for the same
+// ObligationID, Path keeps the riskiest value (substitute > unknown >
+// planned). Everything else, Status and EvidenceHash included, is written as
+// given, the last call winning. A span that records no path, or a path for
+// another obligation, takes each call as given. A recorded id or path that is
+// not one of its strings counts as absent, and a span whose attributes cannot
+// be read takes each call as given.
 func MarkObligation(span trace.Span, o ObligationState) error {
 	if unusable(span) {
 		return nil
@@ -374,21 +381,14 @@ func MarkObligation(span trace.Span, o ObligationState) error {
 	if err := errors.Join(errs...); err != nil {
 		return err
 	}
-	status, path, evidenceHash := string(o.Status), string(o.Path), o.EvidenceHash
-	if recordedPath := recordedRisk(span, KeyObligationPath, obligationPathRisk); recordedPath != "" {
-		// The effect's snapshot: never weaken it.
-		path = riskier(recordedPath, path, obligationPathRisk)
-		status = riskier(recordedRisk(span, KeyObligationStatus, obligationStatusRisk), status, obligationStatusRisk)
-		if status != string(ObligationFulfilled) {
-			evidenceHash = ""
-		}
-	}
+	// The effect's snapshot: a repeat call never weakens its path.
+	path := riskierPath(recordedPath(span, o.ObligationID), string(o.Path))
 	var a govAttrs
 	a.str(KeyObligationID, o.ObligationID)
-	a.str(KeyObligationStatus, status)
+	a.str(KeyObligationStatus, string(o.Status))
 	a.str(KeyObligationTrigger, string(o.Trigger))
 	a.boolean(KeyObligationBlocking, o.Blocking)
-	a.str(KeyObligationEvidenceHash, evidenceHash)
+	a.str(KeyObligationEvidenceHash, o.EvidenceHash)
 	a.str(KeyObligationProtection, string(o.Protection))
 	a.str(KeyObligationPath, path)
 	govWrite(span, a, o.AgentID)

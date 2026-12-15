@@ -238,22 +238,23 @@ export interface ObligationOptions {
   agentId?: string;
 }
 
-/** Riskiest last. A recorded path or status is never replaced by a lower one. */
+/** Riskiest last. A recorded path is never replaced by a lower one. */
 const PATH_RISK: Readonly<Record<string, number>> = { planned: 0, unknown: 1, substitute: 2 };
-const STATUS_RISK: Readonly<Record<string, number>> = { fulfilled: 0, pending: 1, timed_out: 2 };
 
-/** The value already on the span if it is one of rank's strings, else undefined. */
-function recorded(span: Span, key: string, rank: Readonly<Record<string, number>>): string | undefined {
-  const value = existing(span, key);
-  return typeof value === "string" && Object.hasOwn(rank, value) ? value : undefined;
+/**
+ * The path the span records for obligationId, else undefined: a path that is
+ * not one of its strings, or one recorded for another obligation, counts as
+ * absent.
+ */
+function recordedPath(span: Span, obligationId: string): string | undefined {
+  const id = existing(span, k.OBLIGATION_ID);
+  if (typeof id !== "string" || id !== obligationId) return undefined;
+  const path = existing(span, k.OBLIGATION_PATH);
+  return typeof path === "string" && Object.hasOwn(PATH_RISK, path) ? path : undefined;
 }
 
-function riskier(
-  earlier: string | undefined,
-  given: string | undefined,
-  rank: Readonly<Record<string, number>>,
-): string | undefined {
-  if (earlier === undefined || (given != null && rank[given] >= rank[earlier])) return given;
+function riskierPath(earlier: string | undefined, given: string | undefined): string | undefined {
+  if (earlier === undefined || (given != null && PATH_RISK[given] >= PATH_RISK[earlier])) return given;
   return earlier;
 }
 
@@ -270,17 +271,17 @@ function riskier(
  * stands then; use a new obligation id per protection and resource, and one
  * obligation per span.
  *
- * null or undefined means not given, and nothing is written for it. A value
- * of the wrong type throws RangeError and writes nothing.
+ * null or undefined means not given, and nothing is written for it. An
+ * invalid value (unknown, wrong type, or "") throws RangeError and writes
+ * nothing.
  *
- * Repeat calls on one span: once the span records a path, that snapshot is
- * never weakened. `path` keeps the riskiest value (substitute > unknown >
- * planned) and `status` never goes to a less risky one (timed_out > pending >
- * fulfilled); `evidenceHash` is written only when the status written is
- * "fulfilled". The other keys are written as given. A span with no recorded
- * path (a lifecycle span) takes each call as given, the last call winning. A
- * recorded path or status that is not one of its strings counts as absent,
- * and a span whose attributes cannot be read takes each call as given.
+ * Repeat calls on one span: when the span already records a path for the
+ * same obligation id, `path` keeps the riskiest value (substitute > unknown >
+ * planned). Everything else, `status` and `evidenceHash` included, is written
+ * as given, the last call winning. A span that records no path, or a path for
+ * another obligation, takes each call as given. A recorded id or path that is
+ * not one of its strings counts as absent, and a span whose attributes cannot
+ * be read takes each call as given.
  */
 export function markObligation(span: Span | undefined, o: ObligationOptions): void {
   if (isUnusable(span)) return;
@@ -297,24 +298,16 @@ export function markObligation(span: Span | undefined, o: ObligationOptions): vo
   if (o.protection != null) checkEnum("protection", o.protection, k.OBLIGATION_PROTECTIONS);
   if (o.path != null) checkEnum("path", o.path, k.OBLIGATION_PATHS);
   if (o.agentId != null) checkId("agentId", o.agentId);
-  let status: string | undefined = o.status;
-  let path: string | undefined = o.path ?? undefined;
-  let evidenceHash = o.evidenceHash;
-  const recordedPath = recorded(span, k.OBLIGATION_PATH, PATH_RISK);
-  if (recordedPath !== undefined) {
-    // The effect's snapshot: never weaken it.
-    path = riskier(recordedPath, path, PATH_RISK);
-    status = riskier(recorded(span, k.OBLIGATION_STATUS, STATUS_RISK), status, STATUS_RISK);
-    if (status !== "fulfilled") evidenceHash = undefined;
-  }
+  // The effect's snapshot: a repeat call never weakens its path.
+  const path = riskierPath(recordedPath(span, o.obligationId), o.path ?? undefined);
   write(
     span,
     [
       [k.OBLIGATION_ID, o.obligationId],
-      [k.OBLIGATION_STATUS, status],
+      [k.OBLIGATION_STATUS, o.status],
       [k.OBLIGATION_TRIGGER, o.trigger],
       [k.OBLIGATION_BLOCKING, o.blocking],
-      [k.OBLIGATION_EVIDENCE_HASH, evidenceHash],
+      [k.OBLIGATION_EVIDENCE_HASH, o.evidenceHash],
       [k.OBLIGATION_PROTECTION, o.protection],
       [k.OBLIGATION_PATH, path],
     ],

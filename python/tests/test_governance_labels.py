@@ -157,24 +157,32 @@ def test_a_repeat_obligation_call_keeps_the_riskiest_path(tracing, first, second
     assert a["trustabl.obligation.path"] == kept
 
 
-def test_a_repeat_obligation_call_never_marks_an_unmet_effect_fulfilled(tracing):
-    """path is a snapshot taken at the effect: a protection met later does not
-    clear it. The call's evidence_hash is not written with a kept status."""
+def test_a_fulfilled_call_after_a_recorded_path_is_written_as_given(tracing):
+    """Only path is merged: status and evidence_hash are written as given."""
     a = _two_calls(tracing, {"status": "pending", "protection": "scan", "path": "substitute"},
                    {"status": "fulfilled", "evidence_hash": H})
-    assert a["trustabl.obligation.status"] == "pending"
+    assert a["trustabl.obligation.status"] == "fulfilled"
+    assert a["trustabl.obligation.evidence_hash"] == H
     assert a["trustabl.obligation.path"] == "substitute"
-    assert "trustabl.obligation.evidence_hash" not in a
 
 
-@pytest.mark.parametrize("first,second,kept", [
-    ("timed_out", "pending", "timed_out"), ("pending", "timed_out", "timed_out"),
-    ("fulfilled", "pending", "pending"), ("timed_out", "fulfilled", "timed_out"),
+@pytest.mark.parametrize("first,second", [
+    ("timed_out", "pending"), ("pending", "timed_out"),
+    ("fulfilled", "pending"), ("timed_out", "fulfilled"),
 ])
-def test_a_repeat_obligation_call_keeps_the_riskiest_status_once_a_path_is_recorded(
-        tracing, first, second, kept):
+def test_status_is_last_call_wins_even_with_a_recorded_path(tracing, first, second):
     a = _two_calls(tracing, {"status": first, "path": "planned"}, {"status": second})
-    assert a["trustabl.obligation.status"] == kept
+    assert a["trustabl.obligation.status"] == second
+
+
+def test_a_different_obligation_on_the_span_takes_its_own_path(tracing):
+    tracer, exporter = tracing
+    with tracer.start_as_current_span("execute_tool upload") as span:
+        mark_obligation(span, obligation_id="obl_A", status="pending", path="substitute")
+        mark_obligation(span, obligation_id="obl_B", status="pending", path="planned")
+    a = _attrs(exporter)
+    assert a["trustabl.obligation.id"] == "obl_B"
+    assert a["trustabl.obligation.path"] == "planned"
 
 
 def test_without_a_recorded_path_a_repeat_obligation_call_is_written_as_given(tracing):
@@ -187,21 +195,30 @@ def test_without_a_recorded_path_a_repeat_obligation_call_is_written_as_given(tr
     assert a["trustabl.obligation.path"] == "planned"
 
 
-@pytest.mark.parametrize("path,status", [
-    (["substitute"], "pending"), (5, "pending"), ("detour", "pending"),
-    ("substitute", 7), ("substitute", ["pending"]),
+@pytest.mark.parametrize("obligation_id,path", [
+    ("obl_scan_01", ["substitute"]), ("obl_scan_01", 5), ("obl_scan_01", "detour"),
+    (1, "substitute"), (["obl_scan_01"], "substitute"),
 ])
-def test_a_recorded_obligation_path_or_status_of_the_wrong_type_is_ignored(tracing, path, status):
-    """A recorded value that is not a known string counts as absent: a list
-    holding "substitute" is no snapshot, and a non-string status is not kept."""
+def test_a_recorded_obligation_id_or_path_of_the_wrong_type_is_ignored(tracing, obligation_id, path):
+    """A recorded path that is not a known string counts as absent (a list
+    holding "substitute" is no snapshot), and a recorded id that is not a
+    string is no match: the given path is written."""
     tracer, exporter = tracing
     with tracer.start_as_current_span("execute_tool upload") as span:
-        span.set_attributes({"trustabl.obligation.path": path,
-                             "trustabl.obligation.status": status})
-        mark_obligation(span, obligation_id="obl_scan_01", status="fulfilled", evidence_hash=H)
+        span.set_attributes({"trustabl.obligation.id": obligation_id,
+                             "trustabl.obligation.path": path})
+        mark_obligation(span, obligation_id="obl_scan_01", status="pending", path="planned")
+    assert _attrs(exporter)["trustabl.obligation.path"] == "planned"
+
+
+def test_an_explicit_null_protection_or_path_is_not_written(tracing):
+    tracer, exporter = tracing
+    with tracer.start_as_current_span("execute_tool upload") as span:
+        mark_obligation(span, obligation_id="obl_scan_01", status="pending",
+                        protection=None, path=None)
     a = _attrs(exporter)
-    assert a["trustabl.obligation.status"] == "fulfilled"
-    assert a["trustabl.obligation.evidence_hash"] == H
+    assert "trustabl.obligation.protection" not in a
+    assert "trustabl.obligation.path" not in a
 
 
 def test_an_unreadable_span_takes_each_obligation_call_as_given():
@@ -275,6 +292,7 @@ def test_bad_input_is_not_raised_when_tracing_is_off(fn, args):
     (mark_obligation, {"protection": "virus"}), (mark_obligation, {"path": "detour"}),
     (mark_obligation, {"protection": ["scan"]}), (mark_obligation, {"path": {"p": "planned"}}),
     (mark_obligation, {"protection": True}), (mark_obligation, {"path": ""}),
+    (mark_obligation, {"protection": ""}),
 ])
 def test_bad_input_is_rejected_and_writes_nothing(tracing, fn, kw):
     tracer, exporter = tracing

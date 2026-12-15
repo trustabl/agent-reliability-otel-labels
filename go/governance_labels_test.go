@@ -198,32 +198,47 @@ func TestARepeatObligationCallKeepsTheRiskiestPath(t *testing.T) {
 	}
 }
 
-func TestARepeatObligationCallNeverMarksAnUnmetEffectFulfilled(t *testing.T) {
-	// path is a snapshot taken at the effect: a protection met later does not
-	// clear it. The call's EvidenceHash is not written with a kept status.
+func TestAFulfilledCallAfterARecordedPathIsWrittenAsGiven(t *testing.T) {
+	// Only path is merged: status and EvidenceHash are written as given.
 	a := obligationTwoCalls(t,
 		ObligationState{Status: ObligationPending, Protection: ProtectionScan, Path: PathSubstitute},
 		ObligationState{Status: ObligationFulfilled, EvidenceHash: govHash})
-	if a[KeyObligationStatus].AsString() != "pending" || a[KeyObligationPath].AsString() != "substitute" {
-		t.Errorf("snapshot weakened: %v", a)
-	}
-	if _, ok := a[KeyObligationEvidenceHash]; ok {
-		t.Error("evidence_hash written with a kept pending status")
+	if a[KeyObligationStatus].AsString() != "fulfilled" || a[KeyObligationEvidenceHash].AsString() != govHash ||
+		a[KeyObligationPath].AsString() != "substitute" {
+		t.Errorf("not written as given with the riskiest path: %v", a)
 	}
 }
 
-func TestARepeatObligationCallKeepsTheRiskiestStatusOnceAPathIsRecorded(t *testing.T) {
-	for _, c := range []struct{ first, second, kept ObligationStatus }{
-		{ObligationTimedOut, ObligationPending, ObligationTimedOut},
-		{ObligationPending, ObligationTimedOut, ObligationTimedOut},
-		{ObligationFulfilled, ObligationPending, ObligationPending},
-		{ObligationTimedOut, ObligationFulfilled, ObligationTimedOut},
+func TestStatusIsLastCallWinsEvenWithARecordedPath(t *testing.T) {
+	for _, c := range []struct{ first, second ObligationStatus }{
+		{ObligationTimedOut, ObligationPending},
+		{ObligationPending, ObligationTimedOut},
+		{ObligationFulfilled, ObligationPending},
+		{ObligationTimedOut, ObligationFulfilled},
 	} {
 		a := obligationTwoCalls(t, ObligationState{Status: c.first, Path: PathPlanned},
 			ObligationState{Status: c.second})
-		if got := a[KeyObligationStatus].AsString(); got != string(c.kept) {
-			t.Errorf("%q then %q: status %q, want %q", c.first, c.second, got, c.kept)
+		if got := a[KeyObligationStatus].AsString(); got != string(c.second) {
+			t.Errorf("%q then %q: status %q, want %q", c.first, c.second, got, c.second)
 		}
+	}
+}
+
+func TestADifferentObligationOnTheSpanTakesItsOwnPath(t *testing.T) {
+	tracer, exporter := tracing(t)
+	withSpan(tracer, "execute_tool upload", func(span trace.Span) {
+		for _, o := range []ObligationState{
+			{ObligationID: "obl_A", Status: ObligationPending, Path: PathSubstitute},
+			{ObligationID: "obl_B", Status: ObligationPending, Path: PathPlanned},
+		} {
+			if err := MarkObligation(span, o); err != nil {
+				t.Fatal(err)
+			}
+		}
+	})
+	a := attrs(finished(t, exporter).Attributes)
+	if a[KeyObligationID].AsString() != "obl_B" || a[KeyObligationPath].AsString() != "planned" {
+		t.Errorf("obl_B did not take its own path: %v", a)
 	}
 }
 
@@ -238,27 +253,47 @@ func TestWithoutARecordedPathARepeatObligationCallIsWrittenAsGiven(t *testing.T)
 	}
 }
 
-func TestARecordedObligationPathOrStatusOfTheWrongTypeIsIgnored(t *testing.T) {
-	// A recorded value that is not a known string counts as absent.
+func TestARecordedObligationIdOrPathOfTheWrongTypeIsIgnored(t *testing.T) {
+	// A recorded value that is not a known string counts as absent, and a
+	// recorded id that is not a string is no match: the given path is written.
+	id := attribute.String(KeyObligationID, "obl_scan_01")
 	for name, earlier := range map[string][]attribute.KeyValue{
-		"path slice":   {attribute.StringSlice(KeyObligationPath, []string{"substitute"}), attribute.String(KeyObligationStatus, "pending")},
-		"path int":     {attribute.Int(KeyObligationPath, 5), attribute.String(KeyObligationStatus, "pending")},
-		"path unknown": {attribute.String(KeyObligationPath, "detour"), attribute.String(KeyObligationStatus, "pending")},
-		"status int":   {attribute.String(KeyObligationPath, "substitute"), attribute.Int(KeyObligationStatus, 7)},
-		"status slice": {attribute.String(KeyObligationPath, "substitute"), attribute.StringSlice(KeyObligationStatus, []string{"pending"})},
+		"path slice":   {id, attribute.StringSlice(KeyObligationPath, []string{"substitute"})},
+		"path int":     {id, attribute.Int(KeyObligationPath, 5)},
+		"path unknown": {id, attribute.String(KeyObligationPath, "detour")},
+		"id int":       {attribute.Int(KeyObligationID, 1), attribute.String(KeyObligationPath, "substitute")},
+		"id slice": {attribute.StringSlice(KeyObligationID, []string{"obl_scan_01"}),
+			attribute.String(KeyObligationPath, "substitute")},
 	} {
 		tracer, exporter := tracing(t)
 		withSpan(tracer, "execute_tool upload", func(span trace.Span) {
 			span.SetAttributes(earlier...)
-			err := MarkObligation(span, ObligationState{ObligationID: "obl_scan_01", Status: ObligationFulfilled,
-				EvidenceHash: govHash})
+			err := MarkObligation(span, ObligationState{ObligationID: "obl_scan_01", Status: ObligationPending,
+				Path: PathPlanned})
 			if err != nil {
 				t.Fatal(err)
 			}
 		})
-		a := attrs(finished(t, exporter).Attributes)
-		if a[KeyObligationStatus].AsString() != "fulfilled" || a[KeyObligationEvidenceHash].AsString() != govHash {
-			t.Errorf("%s: recorded value was not ignored: %v", name, a)
+		if got := attrs(finished(t, exporter).Attributes)[KeyObligationPath].AsString(); got != "planned" {
+			t.Errorf("%s: path %q, want the given planned", name, got)
+		}
+	}
+}
+
+func TestAnExplicitNullProtectionOrPathIsNotWritten(t *testing.T) {
+	// Go's "" is the null of the other SDKs.
+	tracer, exporter := tracing(t)
+	withSpan(tracer, "execute_tool upload", func(span trace.Span) {
+		err := MarkObligation(span, ObligationState{ObligationID: "obl_scan_01", Status: ObligationPending,
+			Protection: "", Path: ""})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+	a := attrs(finished(t, exporter).Attributes)
+	for _, k := range []string{KeyObligationProtection, KeyObligationPath} {
+		if _, ok := a[k]; ok {
+			t.Errorf("%s written though empty", k)
 		}
 	}
 }
