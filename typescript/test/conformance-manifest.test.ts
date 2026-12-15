@@ -65,6 +65,8 @@ it("test_enums_match_the_manifest", () => {
   expect(sorted(keys.RENDER_RENDERER_PRIVILEGES)).toEqual(sorted(e.render_renderer_privilege));
   expect(sorted(keys.TEMPLATE_EVAL_INPUT_ORIGINS)).toEqual(sorted(e.template_eval_input_origin));
   expect(sorted(keys.TEMPLATE_EVAL_RENDERERS)).toEqual(sorted(e.template_eval_renderer));
+  expect(sorted(keys.EGRESS_TLS_VERIFIES)).toEqual(sorted(e.egress_tls_verify));
+  expect(sorted(keys.EGRESS_TLS_DOWNGRADES)).toEqual(sorted(e.egress_tls_downgrade));
 });
 
 it("test_the_token_key_we_may_fill_is_the_one_the_manifest_names", () => {

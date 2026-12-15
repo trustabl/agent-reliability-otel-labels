@@ -122,6 +122,8 @@ func TestEnumsMatchTheManifest(t *testing.T) {
 		"render_renderer_privilege":  sortedStrings(rendererPrivileges),
 		"template_eval_input_origin": sortedStrings(templateEvalInputOrigins),
 		"template_eval_renderer":     sortedStrings(templateEvalRenderers),
+		"egress_tls_verify":          sortedStrings(egressTLSVerifies),
+		"egress_tls_downgrade":       sortedStrings(egressTLSDowngrades),
 	} {
 		want := slices.Sorted(slices.Values(enums[name]))
 		if !slices.Equal(got, want) {

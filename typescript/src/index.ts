@@ -28,6 +28,8 @@ export type {
   DriftPep,
   DspmResidualVerdict,
   EdgeType,
+  EgressTlsDowngrade,
+  EgressTlsVerify,
   ErrorClass,
   ExitReason,
   HookStatus,
