@@ -15,7 +15,8 @@ package otellabels
 // guard; any other medium requires both. Repeat calls on one span keep the
 // riskiest: a text call after a non-text one writes nothing, differing
 // non-text media become other, the mapper keeps unpinned > pinned > none, and
-// a none target guard sticks.
+// a none target guard sticks. On a span whose attributes cannot be read, a
+// text call writes nothing.
 //
 // Enums only: no cache bytes, state, model hash, map id or mapper identifier.
 
@@ -74,7 +75,8 @@ func knownHandoff[T ~string](span trace.Span, key string, allowed []T) (T, bool)
 // MediumOther, the mapper keeps unpinned over pinned over none, and a none
 // target guard sticks. A recorded value that is not one of its strings counts
 // as absent. A span whose attributes cannot be read has nothing to merge
-// with, so each call is written as given.
+// with: each non-text call is written as given, and a text call writes
+// nothing, since it might hide an earlier non-text one it cannot see.
 func MarkAgentHandoff(span trace.Span, h AgentHandoff) error {
 	if unusable(span) {
 		return nil
@@ -100,14 +102,16 @@ func MarkAgentHandoff(span trace.Span, h AgentHandoff) error {
 		return fmt.Errorf("otellabels: agent handoff medium %q needs both mapper and target_guard", h.Medium)
 	}
 
-	// An unreadable span has nothing to merge with: write as given.
+	// Nothing to merge with on an unreadable span: a non-text call is written
+	// as given.
 	var earlier AgentHandoffMedium
-	if _, _, readable := existing(span, KeyAgentHandoffMedium); readable {
+	_, _, readable := existing(span, KeyAgentHandoffMedium)
+	if readable {
 		earlier, _ = knownHandoff(span, KeyAgentHandoffMedium, agentHandoffMediums)
 	}
 	if h.Medium == MediumText {
-		// A text call never lowers a recorded medium.
-		if earlier == "" {
+		// A text call never lowers a recorded medium, even one it cannot see.
+		if earlier == "" && readable {
 			safely(func() { span.SetAttributes(attribute.String(KeyAgentHandoffMedium, string(MediumText))) })
 		}
 		return nil

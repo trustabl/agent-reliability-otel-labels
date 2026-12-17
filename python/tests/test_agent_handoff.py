@@ -136,9 +136,27 @@ def test_a_none_target_guard_sticks(tracing, first, second):
                   {**UNGUARDED, "target_guard": second}) == ("kv_cache", "none", "none")
 
 
+def _merged(a, b):
+    """D7's model of two calls on one span: text is the identity; otherwise
+    equal media stay and differing ones become other, the riskier mapper
+    wins and a none guard sticks."""
+    if a["medium"] == "text":
+        return b
+    if b["medium"] == "text":
+        return a
+    risk = ["none", "pinned", "unpinned"]
+    return {
+        "medium": a["medium"] if a["medium"] == b["medium"] else "other",
+        "mapper": max(a["mapper"], b["mapper"], key=risk.index),
+        "target_guard": "none" if "none" in (a["target_guard"], b["target_guard"]) else "applied",
+    }
+
+
 def test_agent_handoff_merge_does_not_depend_on_call_order(tracing):
     for a, b in itertools.product(VALID_CALLS, repeat=2):
-        assert _after(*tracing, a, b) == _after(*tracing, b, a), (a, b)
+        m = _merged(a, b)
+        want = (m["medium"], m.get("mapper"), m.get("target_guard"))
+        assert _after(*tracing, a, b) == want == _after(*tracing, b, a), (a, b)
     # Fan-in: a guarded handoff between two others never clears the unguarded one.
     for order in itertools.permutations([UNGUARDED, GUARDED_PROJECTION, {"medium": "text"}]):
         assert _after(*tracing, *order) == ("other", "pinned", "none"), order
@@ -160,11 +178,15 @@ def test_a_wrong_type_earlier_agent_handoff_value_is_ignored(tracing, earlier):
 
 
 def test_an_unreadable_span_takes_each_agent_handoff_call_as_given():
-    """A limit, not a goal: with nothing to merge with, the last call wins.
-    Real SDK spans are readable."""
+    """A limit, not a goal: with nothing to merge with, the last non-text call
+    wins. A text call writes nothing there: it never lowers a medium, even
+    one it cannot see. Real SDK spans are readable."""
     span = _OpaqueSpan()
+    mark_agent_handoff(span, medium="text")
+    assert span.written == {}
     mark_agent_handoff(span, **UNGUARDED)
     mark_agent_handoff(span, **GUARDED_PROJECTION)
+    mark_agent_handoff(span, medium="text")
     assert span.written == {MEDIUM: "hidden_state", MAPPER: "pinned", GUARD: "applied"}
 
 

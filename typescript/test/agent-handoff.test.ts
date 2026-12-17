@@ -153,10 +153,28 @@ it.each([
   ]);
 });
 
+/**
+ * D7's model of two calls on one span: text is the identity; otherwise equal
+ * media stay and differing ones become other, the riskier mapper wins and a
+ * none guard sticks.
+ */
+function merged(a: AgentHandoff, b: AgentHandoff): Labels {
+  if (a.medium === "text") return [b.medium, b.mapper, b.targetGuard];
+  if (b.medium === "text") return [a.medium, a.mapper, a.targetGuard];
+  const risk = ["none", "pinned", "unpinned"];
+  return [
+    a.medium === b.medium ? a.medium : "other",
+    risk.indexOf(a.mapper!) >= risk.indexOf(b.mapper!) ? a.mapper : b.mapper,
+    a.targetGuard === "none" || b.targetGuard === "none" ? "none" : "applied",
+  ];
+}
+
 it("test_agent_handoff_merge_does_not_depend_on_call_order", () => {
   for (const a of VALID_CALLS) {
     for (const b of VALID_CALLS) {
-      expect(after(a, b), `${JSON.stringify(a)} then ${JSON.stringify(b)}`).toEqual(after(b, a));
+      const want = merged(a, b);
+      expect(after(a, b), `${JSON.stringify(a)} then ${JSON.stringify(b)}`).toEqual(want);
+      expect(after(b, a), `${JSON.stringify(b)} then ${JSON.stringify(a)}`).toEqual(want);
     }
   }
   // Fan-in: a guarded handoff between two others never clears the unguarded one.
@@ -184,11 +202,15 @@ it.each([
 });
 
 it("test_an_unreadable_span_takes_each_agent_handoff_call_as_given", () => {
-  // A limit, not a goal: with nothing to merge with, the last call wins.
-  // Real SDK spans are readable.
+  // A limit, not a goal: with nothing to merge with, the last non-text call
+  // wins. A text call writes nothing there: it never lowers a medium, even one
+  // it cannot see. Real SDK spans are readable.
   const { span, written } = opaqueSpan();
+  markAgentHandoff(span, { medium: "text" });
+  expect(written).toEqual({});
   markAgentHandoff(span, UNGUARDED);
   markAgentHandoff(span, GUARDED_PROJECTION);
+  markAgentHandoff(span, { medium: "text" });
   expect(written).toEqual({ [MEDIUM]: "hidden_state", [MAPPER]: "pinned", [GUARD]: "applied" });
 });
 

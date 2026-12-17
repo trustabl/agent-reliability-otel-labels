@@ -190,6 +190,29 @@ func TestANoneTargetGuardSticks(t *testing.T) {
 	}
 }
 
+// handoffMerged is D7's model of two calls on one span: text is the identity;
+// otherwise equal media stay and differing ones become other, the riskier
+// mapper wins and a none guard sticks.
+func handoffMerged(a, b AgentHandoff) [3]string {
+	if a.Medium == MediumText {
+		a, b = b, a
+	}
+	if b.Medium == MediumText {
+		return [3]string{string(a.Medium), string(a.Mapper), string(a.TargetGuard)}
+	}
+	medium, mapper, guard := a.Medium, a.Mapper, a.TargetGuard
+	if a.Medium != b.Medium {
+		medium = MediumOther
+	}
+	if slices.Index(agentHandoffMappers, b.Mapper) > slices.Index(agentHandoffMappers, a.Mapper) {
+		mapper = b.Mapper
+	}
+	if b.TargetGuard == TargetGuardNone {
+		guard = TargetGuardNone
+	}
+	return [3]string{string(medium), string(mapper), string(guard)}
+}
+
 func TestAgentHandoffMergeDoesNotDependOnCallOrder(t *testing.T) {
 	calls := []AgentHandoff{textHandoff}
 	for _, m := range []AgentHandoffMedium{MediumKVCache, MediumHiddenState, MediumOther} {
@@ -201,8 +224,9 @@ func TestAgentHandoffMergeDoesNotDependOnCallOrder(t *testing.T) {
 	}
 	for _, a := range calls {
 		for _, b := range calls {
-			if ab, ba := handoffAfter(t, a, b), handoffAfter(t, b, a); ab != ba {
-				t.Errorf("%+v then %+v = %v, reversed = %v", a, b, ab, ba)
+			want := handoffMerged(a, b)
+			if ab, ba := handoffAfter(t, a, b), handoffAfter(t, b, a); ab != want || ba != want {
+				t.Errorf("%+v then %+v = %v, reversed = %v, want %v", a, b, ab, ba, want)
 			}
 		}
 	}
@@ -254,10 +278,17 @@ func TestAWrongTypeEarlierAgentHandoffValueIsIgnored(t *testing.T) {
 }
 
 func TestAnUnreadableSpanTakesEachAgentHandoffCallAsGiven(t *testing.T) {
-	// A limit, not a goal: with nothing to merge with, the last call wins.
-	// Real SDK spans are readable.
+	// A limit, not a goal: with nothing to merge with, the last non-text call
+	// wins. A text call writes nothing there: it never lowers a medium, even
+	// one it cannot see. Real SDK spans are readable.
 	span := newOpaqueSpan()
-	for _, c := range []AgentHandoff{unguarded, guardedProjection} {
+	if err := MarkAgentHandoff(span, textHandoff); err != nil {
+		t.Fatal(err)
+	}
+	if len(span.written) != 0 {
+		t.Errorf("a text call on an unreadable span wrote %v", span.written)
+	}
+	for _, c := range []AgentHandoff{unguarded, guardedProjection, textHandoff} {
 		if err := MarkAgentHandoff(span, c); err != nil {
 			t.Fatal(err)
 		}

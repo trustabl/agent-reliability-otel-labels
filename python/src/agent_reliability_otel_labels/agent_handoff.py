@@ -14,7 +14,7 @@ A text handoff writes medium only and rejects mapper and target_guard; any
 other medium requires both. Repeat calls on one span keep the riskiest: a
 text call after a non-text one writes nothing, differing non-text media
 become other, mapper keeps unpinned > pinned > none, and a none target_guard
-sticks.
+sticks. On a span whose attributes cannot be read, a text call writes nothing.
 
 Enums only: no cache bytes, state, model hash, map id or mapper identifier.
 """
@@ -61,7 +61,9 @@ def mark_agent_handoff(span, *, medium, mapper=None, target_guard=None) -> None:
     differing media into "other", mapper keeps "unpinned" over "pinned" over
     "none", and a "none" target_guard sticks. A recorded value that is not
     one of its strings counts as absent. A span whose attributes cannot be
-    read has nothing to merge with, so each call is written as given.
+    read has nothing to merge with: each non-text call is written as given,
+    and a "text" call writes nothing, since it might hide an earlier non-text
+    one it cannot see.
     """
     if _unusable(span):
         return
@@ -76,14 +78,13 @@ def mark_agent_handoff(span, *, medium, mapper=None, target_guard=None) -> None:
     elif mapper is None or target_guard is None:
         raise ValueError(f"agent handoff medium {medium!r} needs both mapper and target_guard")
 
-    if _existing(span, keys.AGENT_HANDOFF_MEDIUM) is _UNREADABLE:
-        earlier = None  # nothing to merge with: write as given
-    else:
-        earlier = _known(span, keys.AGENT_HANDOFF_MEDIUM, keys.AGENT_HANDOFF_MEDIUMS)
+    blind = _existing(span, keys.AGENT_HANDOFF_MEDIUM) is _UNREADABLE
+    # Nothing to merge with on an unreadable span: a non-text call is written as given.
+    earlier = None if blind else _known(span, keys.AGENT_HANDOFF_MEDIUM, keys.AGENT_HANDOFF_MEDIUMS)
     if medium == "text":
-        if earlier is None:
+        if earlier is None and not blind:
             span.set_attributes({keys.AGENT_HANDOFF_MEDIUM: "text"})
-        return  # a text call never lowers a recorded medium
+        return  # a text call never lowers a recorded medium, even one it cannot see
     if earlier not in (None, "text"):
         if earlier != medium:
             medium = "other"

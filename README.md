@@ -492,8 +492,10 @@ non-text calls keep their medium when it matches and become `other` when it
 differs, `mapper` keeps `unpinned` over `pinned` over `none`, and a `none`
 target guard sticks. A recorded value that is not one of its strings counts
 as absent. A span whose attributes cannot be read (a wrapper, not an SDK
-span) has nothing to merge with, so each call is written as given. An
-unknown or non-string value raises (Go: returns an error) and writes nothing.
+span) has nothing to merge with: each non-text call is written as given, and
+a `text` call writes nothing there, since it might hide an earlier non-text
+one it cannot see. An unknown or non-string value raises (Go: returns an
+error) and writes nothing.
 
 With AVP (Agent Vector Protocol), read the negotiated `SessionInfo` after the
 handshake, never `cross_model=` or other arguments:

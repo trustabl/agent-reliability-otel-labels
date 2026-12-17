@@ -16,7 +16,8 @@
  * other medium requires both. Repeat calls on one span keep the riskiest: a
  * text call after a non-text one writes nothing, differing non-text media
  * become other, mapper keeps unpinned > pinned > none, and a none target
- * guard sticks.
+ * guard sticks. On a span whose attributes cannot be read, a text call writes
+ * nothing.
  *
  * Enums only: no cache bytes, state, model hash, map id or mapper identifier.
  */
@@ -81,7 +82,8 @@ function known(span: Span, key: string, allowed: ReadonlySet<string>): string | 
  * into "other", mapper keeps "unpinned" over "pinned" over "none", and a
  * "none" target guard sticks. A recorded value that is not one of its strings
  * counts as absent. A span whose attributes cannot be read has nothing to
- * merge with, so each call is written as given.
+ * merge with: each non-text call is written as given, and a "text" call
+ * writes nothing, since it might hide an earlier non-text one it cannot see.
  */
 export function markAgentHandoff(span: Span | undefined, h: AgentHandoff): void {
   if (isUnusable(span)) return;
@@ -99,14 +101,12 @@ export function markAgentHandoff(span: Span | undefined, h: AgentHandoff): void 
     throw new RangeError(`agent handoff medium '${medium}' needs both mapper and target_guard`);
   }
 
-  // An unreadable span has nothing to merge with: write as given.
-  const earlier =
-    existing(span, AGENT_HANDOFF_MEDIUM) === UNREADABLE
-      ? undefined
-      : known(span, AGENT_HANDOFF_MEDIUM, AGENT_HANDOFF_MEDIUMS);
+  // Nothing to merge with on an unreadable span: a non-text call is written as given.
+  const blind = existing(span, AGENT_HANDOFF_MEDIUM) === UNREADABLE;
+  const earlier = blind ? undefined : known(span, AGENT_HANDOFF_MEDIUM, AGENT_HANDOFF_MEDIUMS);
   if (medium === "text") {
-    // A text call never lowers a recorded medium.
-    if (earlier === undefined) span.setAttributes({ [AGENT_HANDOFF_MEDIUM]: "text" });
+    // A text call never lowers a recorded medium, even one it cannot see.
+    if (earlier === undefined && !blind) span.setAttributes({ [AGENT_HANDOFF_MEDIUM]: "text" });
     return;
   }
   if (earlier !== undefined && earlier !== "text") {
