@@ -78,6 +78,7 @@ export { markRender, type Render } from "./render.js";
 export { markTemplateEval, type TemplateEval } from "./template-eval.js";
 export { type EgressTls, markEgressTls } from "./egress.js";
 export { markTraceContext, type TraceContextSent } from "./trace-context.js";
+export { type AgentHandoff, markAgentHandoff } from "./agent-handoff.js";
 export { markConstraint } from "./constraint.js";
 
 export { type Binding, bindAuthority } from "./authority.js";
