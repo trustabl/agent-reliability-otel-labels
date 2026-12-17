@@ -16,7 +16,9 @@ permissions:
 jobs:
   labels:
     name: labels (py${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    # Pinned: setup-python has no Python 3.9 build for Ubuntu 26.04 (ubuntu-latest).
+    # 3.9 stays in the matrix because the labels package declares requires-python >=3.9.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:

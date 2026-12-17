@@ -69,6 +69,33 @@ and the newest allowed (0.27.0).
 Tool `error_class` is classified at the SDK's single failure choke point, so it lands on the
 tool span even when the default failure function swallows the error.
 
+## End-to-end harness (tier 1)
+
+`harness/` runs sample OpenAI Agents apps, instrumented with this package, all the way to the
+rules: spans are captured in memory, converted to rows, loaded into chdb (in-process ClickHouse)
+in OpenLIT's `otel.otel_traces`, and the Core rules' OpenLIT SQL is run on them.
+
+```bash
+pip install -e python -e "instrumentation/python[test]" "chdb==4.5.1"
+cd instrumentation/python
+python -m harness          # or: pytest harness/   (prints a rule / scenario / expected / actual table)
+```
+
+The rules repo is read by path and is not copied here: `TRUSTABL_RULES_REPO` (default
+`../agent-opentelemetry-rules`, beside this repo) supplies `translations/openlit/tests/openlit_schema.sql`
+and `translations/openlit/*.sql`. Everything is offline (`ScriptedModel`, no key, sockets blocked).
+
+* **Scenarios** (`harness/scenarios.py`): for each of `goal_abandonment`, `empty_retrieval_answered`,
+  `handoff_unbound`, `tool_loop`, `retry_storm`, one firing and one clean scenario, asserted on that
+  rule's SQL. Plus with-bridge scenarios (OpenLLMetry-style and openlit-style stand-ins): the same app
+  with and without the bridge must give the same findings, with no duplicate spans.
+* **`harness/convert.py` stands in for the OTel Collector.** It writes each span as the Collector's
+  ClickHouse exporter would (TraceId, SpanId, ParentSpanId, SpanName, SpanKind, ServiceName,
+  ResourceAttributes, SpanAttributes, Timestamp, Duration, StatusCode, Events.\*, Links.\*; mapping in
+  its docstring). Two details of the exporter's output (the `SpanKind` / `StatusCode` strings) are
+  assumed, not verified. The Collector tier will replace this converter and check it.
+* **Not covered in tier 1:** no Collector, and the rules repo does not run this on its PRs yet.
+
 ## Release gates
 
 1. **OBS-006 analyzer fix.** The analyzer does not yet count this package as "labels installed",
