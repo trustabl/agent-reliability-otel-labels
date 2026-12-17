@@ -371,6 +371,42 @@ const (
 	CarrierNone          TraceContextCarrier = "none"
 )
 
+// Agent handoff (OTL-123), on the receiving agent's span.
+const (
+	KeyAgentHandoffMedium      = "trustabl.agent_handoff.medium"
+	KeyAgentHandoffMapper      = "trustabl.agent_handoff.mapper"
+	KeyAgentHandoffTargetGuard = "trustabl.agent_handoff.target_guard"
+)
+
+// AgentHandoffMedium is the form handed-over context arrived in.
+type AgentHandoffMedium string
+
+const (
+	MediumText        AgentHandoffMedium = "text"
+	MediumKVCache     AgentHandoffMedium = "kv_cache"
+	MediumHiddenState AgentHandoffMedium = "hidden_state"
+	MediumOther       AgentHandoffMedium = "other"
+)
+
+// AgentHandoffMapper says whether the translation into the receiver's model
+// was the one fixed ahead of time.
+type AgentHandoffMapper string
+
+const (
+	MapperNone     AgentHandoffMapper = "none"
+	MapperPinned   AgentHandoffMapper = "pinned"
+	MapperUnpinned AgentHandoffMapper = "unpinned"
+)
+
+// AgentHandoffTargetGuard says whether the received state was checked before
+// the receiver generated from it.
+type AgentHandoffTargetGuard string
+
+const (
+	TargetGuardApplied AgentHandoffTargetGuard = "applied"
+	TargetGuardNone    AgentHandoffTargetGuard = "none"
+)
+
 // The valid values of each enum, checked at run time because a value built
 // from a string literal compiles whatever it says.
 var (
@@ -391,6 +427,9 @@ var (
 	egressTLSDowngrades      = []EgressTLSDowngrade{DowngradeNone, DowngradeRetryUnverified}
 	traceContextHops         = []TraceContextHop{HopMCPServer, HopIntegrationPlatform, HopGateway, HopOther}
 	traceContextCarriers     = []TraceContextCarrier{CarrierMCPMeta, CarrierHTTPHeader, CarrierVendorHeader, CarrierToolArguments, CarrierNone}
+	agentHandoffMediums      = []AgentHandoffMedium{MediumText, MediumKVCache, MediumHiddenState, MediumOther}
+	agentHandoffMappers      = []AgentHandoffMapper{MapperNone, MapperPinned, MapperUnpinned}
+	agentHandoffTargetGuards = []AgentHandoffTargetGuard{TargetGuardApplied, TargetGuardNone}
 
 	// Plain strings, not types: these values arrive in another process's answer
 	// at run time, so they are filtered, never typed by a caller.

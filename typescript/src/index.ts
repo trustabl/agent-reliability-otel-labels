@@ -9,6 +9,9 @@
 export * as keys from "./keys.js";
 export type {
   AdmitVerdict,
+  AgentHandoffMapper,
+  AgentHandoffMedium,
+  AgentHandoffTargetGuard,
   BindBudgetBand,
   BindCertStatus,
   BindingSource,

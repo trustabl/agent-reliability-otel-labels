@@ -243,6 +243,11 @@ export const TRACE_CONTEXT_HOP = "trustabl.trace_context.hop";
 /** Where the request carried trace context, as sent (enum TRACE_CONTEXT_CARRIERS). */
 export const TRACE_CONTEXT_CARRIER = "trustabl.trace_context.carrier";
 
+/** Agent handoff (OTL-123), on the receiving agent's span. */
+export const AGENT_HANDOFF_MEDIUM = "trustabl.agent_handoff.medium";
+export const AGENT_HANDOFF_MAPPER = "trustabl.agent_handoff.mapper";
+export const AGENT_HANDOFF_TARGET_GUARD = "trustabl.agent_handoff.target_guard";
+
 /**
  * "pure", not "none": an omitted key already means "unknown", and
  * trustabl.bind.method=none means something else again.
@@ -278,6 +283,9 @@ const EGRESS_TLS_VERIFY_VALUES = ["full", "custom_ca", "off", "not_tls"] as cons
 const EGRESS_TLS_DOWNGRADE_VALUES = ["none", "retry_unverified"] as const;
 const TRACE_CONTEXT_HOP_VALUES = ["mcp_server", "integration_platform", "gateway", "other"] as const;
 const TRACE_CONTEXT_CARRIER_VALUES = ["mcp_meta", "http_header", "vendor_header", "tool_arguments", "none"] as const;
+const AGENT_HANDOFF_MEDIUM_VALUES = ["text", "kv_cache", "hidden_state", "other"] as const;
+const AGENT_HANDOFF_MAPPER_VALUES = ["none", "pinned", "unpinned"] as const;
+const AGENT_HANDOFF_TARGET_GUARD_VALUES = ["applied", "none"] as const;
 
 export type SideEffect = (typeof SIDE_EFFECT_VALUES)[number];
 export type ErrorClass = (typeof ERROR_CLASS_VALUES)[number];
@@ -296,6 +304,9 @@ export type EgressTlsVerify = (typeof EGRESS_TLS_VERIFY_VALUES)[number];
 export type EgressTlsDowngrade = (typeof EGRESS_TLS_DOWNGRADE_VALUES)[number];
 export type TraceContextHop = (typeof TRACE_CONTEXT_HOP_VALUES)[number];
 export type TraceContextCarrier = (typeof TRACE_CONTEXT_CARRIER_VALUES)[number];
+export type AgentHandoffMedium = (typeof AGENT_HANDOFF_MEDIUM_VALUES)[number];
+export type AgentHandoffMapper = (typeof AGENT_HANDOFF_MAPPER_VALUES)[number];
+export type AgentHandoffTargetGuard = (typeof AGENT_HANDOFF_TARGET_GUARD_VALUES)[number];
 
 // Typed as sets of string so a JavaScript caller's unchecked value can be
 // tested with .has() without a cast.
@@ -316,6 +327,9 @@ export const EGRESS_TLS_VERIFIES: ReadonlySet<string> = new Set(EGRESS_TLS_VERIF
 export const EGRESS_TLS_DOWNGRADES: ReadonlySet<string> = new Set(EGRESS_TLS_DOWNGRADE_VALUES);
 export const TRACE_CONTEXT_HOPS: ReadonlySet<string> = new Set(TRACE_CONTEXT_HOP_VALUES);
 export const TRACE_CONTEXT_CARRIERS: ReadonlySet<string> = new Set(TRACE_CONTEXT_CARRIER_VALUES);
+export const AGENT_HANDOFF_MEDIUMS: ReadonlySet<string> = new Set(AGENT_HANDOFF_MEDIUM_VALUES);
+export const AGENT_HANDOFF_MAPPERS: ReadonlySet<string> = new Set(AGENT_HANDOFF_MAPPER_VALUES);
+export const AGENT_HANDOFF_TARGET_GUARDS: ReadonlySet<string> = new Set(AGENT_HANDOFF_TARGET_GUARD_VALUES);
 // Plain strings, not types: these values arrive in another process's answer at
 // run time, so they are filtered, never typed by a caller.
 export const CONSTRAINT_DECISIONS: ReadonlySet<string> = new Set(["allow", "deny", "approve"]);

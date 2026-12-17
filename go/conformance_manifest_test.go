@@ -126,6 +126,9 @@ func TestEnumsMatchTheManifest(t *testing.T) {
 		"egress_tls_downgrade":       sortedStrings(egressTLSDowngrades),
 		"trace_context_hop":          sortedStrings(traceContextHops),
 		"trace_context_carrier":      sortedStrings(traceContextCarriers),
+		"agent_handoff_medium":       sortedStrings(agentHandoffMediums),
+		"agent_handoff_mapper":       sortedStrings(agentHandoffMappers),
+		"agent_handoff_target_guard": sortedStrings(agentHandoffTargetGuards),
 	} {
 		want := slices.Sorted(slices.Values(enums[name]))
 		if !slices.Equal(got, want) {
