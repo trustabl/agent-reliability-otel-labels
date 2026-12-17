@@ -236,6 +236,14 @@ export const EGRESS_TLS_VERIFY = "trustabl.egress.tls_verify";
 export const EGRESS_TLS_DOWNGRADE = "trustabl.egress.tls_downgrade";
 
 /**
+ * Trace context at a hop (OTL-121), on the caller's client span for a call to an
+ * MCP server, integration platform or gateway (enum TRACE_CONTEXT_HOPS).
+ */
+export const TRACE_CONTEXT_HOP = "trustabl.trace_context.hop";
+/** Where the request carried trace context, as sent (enum TRACE_CONTEXT_CARRIERS). */
+export const TRACE_CONTEXT_CARRIER = "trustabl.trace_context.carrier";
+
+/**
  * "pure", not "none": an omitted key already means "unknown", and
  * trustabl.bind.method=none means something else again.
  */
@@ -268,6 +276,8 @@ const TEMPLATE_EVAL_INPUT_ORIGIN_VALUES = [
 const TEMPLATE_EVAL_RENDERER_VALUES = ["task_runner", "decorator", "harness", "tool"] as const;
 const EGRESS_TLS_VERIFY_VALUES = ["full", "custom_ca", "off", "not_tls"] as const;
 const EGRESS_TLS_DOWNGRADE_VALUES = ["none", "retry_unverified"] as const;
+const TRACE_CONTEXT_HOP_VALUES = ["mcp_server", "integration_platform", "gateway", "other"] as const;
+const TRACE_CONTEXT_CARRIER_VALUES = ["mcp_meta", "http_header", "vendor_header", "tool_arguments", "none"] as const;
 
 export type SideEffect = (typeof SIDE_EFFECT_VALUES)[number];
 export type ErrorClass = (typeof ERROR_CLASS_VALUES)[number];
@@ -284,6 +294,8 @@ export type TemplateEvalInputOrigin = (typeof TEMPLATE_EVAL_INPUT_ORIGIN_VALUES)
 export type TemplateEvalRenderer = (typeof TEMPLATE_EVAL_RENDERER_VALUES)[number];
 export type EgressTlsVerify = (typeof EGRESS_TLS_VERIFY_VALUES)[number];
 export type EgressTlsDowngrade = (typeof EGRESS_TLS_DOWNGRADE_VALUES)[number];
+export type TraceContextHop = (typeof TRACE_CONTEXT_HOP_VALUES)[number];
+export type TraceContextCarrier = (typeof TRACE_CONTEXT_CARRIER_VALUES)[number];
 
 // Typed as sets of string so a JavaScript caller's unchecked value can be
 // tested with .has() without a cast.
@@ -302,6 +314,8 @@ export const TEMPLATE_EVAL_INPUT_ORIGINS: ReadonlySet<string> = new Set(TEMPLATE
 export const TEMPLATE_EVAL_RENDERERS: ReadonlySet<string> = new Set(TEMPLATE_EVAL_RENDERER_VALUES);
 export const EGRESS_TLS_VERIFIES: ReadonlySet<string> = new Set(EGRESS_TLS_VERIFY_VALUES);
 export const EGRESS_TLS_DOWNGRADES: ReadonlySet<string> = new Set(EGRESS_TLS_DOWNGRADE_VALUES);
+export const TRACE_CONTEXT_HOPS: ReadonlySet<string> = new Set(TRACE_CONTEXT_HOP_VALUES);
+export const TRACE_CONTEXT_CARRIERS: ReadonlySet<string> = new Set(TRACE_CONTEXT_CARRIER_VALUES);
 // Plain strings, not types: these values arrive in another process's answer at
 // run time, so they are filtered, never typed by a caller.
 export const CONSTRAINT_DECISIONS: ReadonlySet<string> = new Set(["allow", "deny", "approve"]);

@@ -60,6 +60,8 @@ def test_enums_match_the_manifest():
     assert set(m["template_eval_renderer"]) == set(keys.TEMPLATE_EVAL_RENDERERS)
     assert set(m["egress_tls_verify"]) == set(keys.EGRESS_TLS_VERIFIES)
     assert set(m["egress_tls_downgrade"]) == set(keys.EGRESS_TLS_DOWNGRADES)
+    assert set(m["trace_context_hop"]) == set(keys.TRACE_CONTEXT_HOPS)
+    assert set(m["trace_context_carrier"]) == set(keys.TRACE_CONTEXT_CARRIERS)
 
 
 def test_the_token_key_we_may_fill_is_the_one_the_manifest_names():

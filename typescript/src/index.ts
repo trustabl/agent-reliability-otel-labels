@@ -57,6 +57,8 @@ export type {
   StopScope,
   TemplateEvalInputOrigin,
   TemplateEvalRenderer,
+  TraceContextCarrier,
+  TraceContextHop,
 } from "./keys.js";
 
 export { CanonicalizationError, canonicalFp, canonicalJson, stripVolatile } from "./canonical.js";

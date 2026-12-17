@@ -234,6 +234,12 @@ TEMPLATE_EVAL_CONTEXT_SECRETS = "trustabl.template_eval.context_secrets"
 EGRESS_TLS_VERIFY = "trustabl.egress.tls_verify"
 EGRESS_TLS_DOWNGRADE = "trustabl.egress.tls_downgrade"
 
+#: Trace context at a hop (OTL-121), on the caller's client span for a call to an
+#: MCP server, integration platform or gateway (enum TRACE_CONTEXT_HOPS).
+TRACE_CONTEXT_HOP = "trustabl.trace_context.hop"
+#: Where the request carried trace context, as sent (enum TRACE_CONTEXT_CARRIERS).
+TRACE_CONTEXT_CARRIER = "trustabl.trace_context.carrier"
+
 #: "pure", not "none": an omitted key already means "unknown", and
 #: trustabl.bind.method=none means something else again.
 SIDE_EFFECTS = frozenset({"pure", "read", "write", "irreversible"})
@@ -259,6 +265,8 @@ TEMPLATE_EVAL_INPUT_ORIGINS = frozenset({
 TEMPLATE_EVAL_RENDERERS = frozenset({"task_runner", "decorator", "harness", "tool"})
 EGRESS_TLS_VERIFIES = frozenset({"full", "custom_ca", "off", "not_tls"})
 EGRESS_TLS_DOWNGRADES = frozenset({"none", "retry_unverified"})
+TRACE_CONTEXT_HOPS = frozenset({"mcp_server", "integration_platform", "gateway", "other"})
+TRACE_CONTEXT_CARRIERS = frozenset({"mcp_meta", "http_header", "vendor_header", "tool_arguments", "none"})
 
 # Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound
 # Estate (2.10), Collaboration Contracts (2.18) and Intent Extractors (2.19) of

@@ -343,6 +343,34 @@ const (
 	DowngradeRetryUnverified EgressTLSDowngrade = "retry_unverified"
 )
 
+// Trace context at a hop (OTL-121), on the caller's client span for a call to
+// an MCP server, integration platform or gateway.
+const (
+	KeyTraceContextHop     = "trustabl.trace_context.hop"
+	KeyTraceContextCarrier = "trustabl.trace_context.carrier"
+)
+
+// TraceContextHop names the kind of middleman the request went to.
+type TraceContextHop string
+
+const (
+	HopMCPServer           TraceContextHop = "mcp_server"
+	HopIntegrationPlatform TraceContextHop = "integration_platform"
+	HopGateway             TraceContextHop = "gateway"
+	HopOther               TraceContextHop = "other"
+)
+
+// TraceContextCarrier says where the request carried trace context, as sent.
+type TraceContextCarrier string
+
+const (
+	CarrierMCPMeta       TraceContextCarrier = "mcp_meta"
+	CarrierHTTPHeader    TraceContextCarrier = "http_header"
+	CarrierVendorHeader  TraceContextCarrier = "vendor_header"
+	CarrierToolArguments TraceContextCarrier = "tool_arguments"
+	CarrierNone          TraceContextCarrier = "none"
+)
+
 // The valid values of each enum, checked at run time because a value built
 // from a string literal compiles whatever it says.
 var (
@@ -361,6 +389,8 @@ var (
 	templateEvalRenderers    = []TemplateEvalRenderer{TemplateEvalTaskRunner, TemplateEvalDecorator, TemplateEvalHarness, TemplateEvalTool}
 	egressTLSVerifies        = []EgressTLSVerify{TLSFull, TLSCustomCA, TLSOff, TLSNotTLS}
 	egressTLSDowngrades      = []EgressTLSDowngrade{DowngradeNone, DowngradeRetryUnverified}
+	traceContextHops         = []TraceContextHop{HopMCPServer, HopIntegrationPlatform, HopGateway, HopOther}
+	traceContextCarriers     = []TraceContextCarrier{CarrierMCPMeta, CarrierHTTPHeader, CarrierVendorHeader, CarrierToolArguments, CarrierNone}
 
 	// Plain strings, not types: these values arrive in another process's answer
 	// at run time, so they are filtered, never typed by a caller.
