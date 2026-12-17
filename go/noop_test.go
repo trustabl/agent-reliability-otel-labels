@@ -1,7 +1,7 @@
 package otellabels
 
 // One Go test for the Python test of this name in test_tool_span.py,
-// test_run.py, test_authority.py, test_constraint.py, test_render.py, test_template_eval.py and test_egress_tls.py: Go test names are
+// test_run.py, test_authority.py, test_constraint.py, test_render.py, test_template_eval.py, test_egress_tls.py and test_trace_context.py: Go test names are
 // package-wide, so each Python module is a subtest.
 
 import (
@@ -51,6 +51,11 @@ func TestNoActiveSpanIsASilentNoOp(t *testing.T) {
 	})
 	t.Run("egress_tls", func(t *testing.T) {
 		if err := MarkEgressTLS(nil, EgressTLS{Verify: TLSOff}); err != nil {
+			t.Error(err)
+		}
+	})
+	t.Run("trace_context", func(t *testing.T) {
+		if err := MarkTraceContext(nil, TraceContextSent{Hop: HopMCPServer, Carrier: CarrierNone}); err != nil {
 			t.Error(err)
 		}
 	})
