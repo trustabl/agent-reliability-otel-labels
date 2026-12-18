@@ -18,6 +18,7 @@ import {
   CONSTRAINT_KINDS,
   CONSTRAINT_REASON_CODE,
   CONSTRAINT_REASON_CODES,
+  REASON_GUARDIAN_UNREACHABLE,
 } from "./keys.js";
 import { existing, isUnusable, UNREADABLE } from "./spans.js";
 
@@ -60,6 +61,34 @@ export function markConstraint(span: Span | undefined, labels?: Record<string, u
   const classes = dataClasses(labels[CONSTRAINT_DATA_CLASS]);
   if (classes.length > 0) attrs[CONSTRAINT_DATA_CLASS] = classes;
   span.setAttributes(attrs);
+}
+
+/** The error.type markGuardianUnreachable writes. */
+export const ERROR_TYPE_GUARDIAN_UNREACHABLE = "guardian_unreachable";
+
+/** OpenTelemetry's error.type, not a trustabl.* key. */
+const ERROR_TYPE = "error.type";
+
+/**
+ * Label one execute_tool span: a tool call the host refused because it asked
+ * the Guardian and got no answer (OWASP ACS on_decision_failure: deny). It writes
+ * trustabl.constraint.decision "deny" and reason_code GUARDIAN_UNREACHABLE, so
+ * the rules count an outage apart from a policy denial, and OpenTelemetry's
+ * error.type "guardian_unreachable" when the span has none and its attributes
+ * can be read (error.type is OTel's key, so one already there is never
+ * overwritten). The cause of the failure is not written: a timeout or
+ * connection message can name a host. Nothing is written when the span already
+ * carries a decision.
+ */
+export function markGuardianUnreachable(span: Span | undefined): void {
+  if (isUnusable(span)) return;
+  const earlier = existing(span, CONSTRAINT_DECISION);
+  if (earlier !== undefined && earlier !== UNREADABLE) return;
+  markConstraint(span, {
+    [CONSTRAINT_DECISION]: "deny",
+    [CONSTRAINT_REASON_CODE]: REASON_GUARDIAN_UNREACHABLE,
+  });
+  if (existing(span, ERROR_TYPE) === undefined) span.setAttribute(ERROR_TYPE, ERROR_TYPE_GUARDIAN_UNREACHABLE);
 }
 
 /**

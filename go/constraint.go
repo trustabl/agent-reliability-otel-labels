@@ -21,6 +21,12 @@ import (
 // policy denial. Added in spec 1.7.
 const ReasonGuardianUnreachable = "GUARDIAN_UNREACHABLE"
 
+// ErrorTypeGuardianUnreachable is the error.type MarkGuardianUnreachable writes.
+const ErrorTypeGuardianUnreachable = "guardian_unreachable"
+
+// keyErrorType is OpenTelemetry's error.type, not a trustabl.* key.
+const keyErrorType = "error.type"
+
 // constraintValues lists the keys MarkConstraint copies and the values each may
 // hold. Anything else in an answer is left behind.
 var constraintValues = []struct {
@@ -69,6 +75,31 @@ func MarkConstraint(span trace.Span, labels map[string]any) {
 		attrs = append(attrs, attribute.StringSlice(KeyConstraintDataClass, classes))
 	}
 	safely(func() { span.SetAttributes(attrs...) })
+}
+
+// MarkGuardianUnreachable labels a tool call the host refused because it asked the Guardian and got no
+// answer (OWASP ACS on_decision_failure: deny). It writes
+// trustabl.constraint.decision "deny" and reason_code GUARDIAN_UNREACHABLE, so
+// the rules count an outage apart from a policy denial, and OpenTelemetry's
+// error.type "guardian_unreachable" when the span has none and its attributes
+// can be read (error.type is OTel's key, so one already there is never
+// overwritten). The cause of the failure is not written: a timeout or
+// connection message can name a host. Nothing is written when the span already
+// carries a decision.
+func MarkGuardianUnreachable(span trace.Span) {
+	if unusable(span) {
+		return
+	}
+	if _, found, _ := existing(span, KeyConstraintDecision); found {
+		return
+	}
+	MarkConstraint(span, map[string]any{
+		KeyConstraintDecision:   "deny",
+		KeyConstraintReasonCode: ReasonGuardianUnreachable,
+	})
+	if _, found, readable := existing(span, keyErrorType); readable && !found {
+		safely(func() { span.SetAttributes(attribute.String(keyErrorType, ErrorTypeGuardianUnreachable)) })
+	}
 }
 
 // dataClasses reads the data class from an answer: a string or a list of

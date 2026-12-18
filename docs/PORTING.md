@@ -37,6 +37,7 @@ Twelve entry points, same names, same semantics:
 | `markToolSpan(span, {...})` | the tool attributes |
 | `markReasoning(span, {...})` | the reasoning attributes |
 | `markConstraint(span, labels)` | copies a Guard answer's `trustabl_constraint` onto a tool call: known keys and values only, never an error, first decision stands; the data class becomes a sorted, de-duplicated list |
+| `markGuardianUnreachable(span)` | the host refused a call because the Guardian gave no answer: decision `deny`, reason `GUARDIAN_UNREACHABLE`, and `error.type` `guardian_unreachable` when the span has none; never the cause; an earlier decision stands |
 | `bindAuthority(span, bindings)` | one `trustabl.policy.binding` event per policy |
 | `markRender(span, {...})` | one `trustabl.render` event per display of agent output: surface, origin, mode, and optionally link scheme and renderer privilege; never the text or link |
 | `markTemplateEval(span, {...})` | the four `trustabl.template_eval.*` attributes for one template-field evaluation; repeat calls on one span merge (origins that differ become `mixed`, passes keep the highest, `context_secrets` true sticks, the renderer with the most passes stays, the earlier one on a tie); never the template or its values |
