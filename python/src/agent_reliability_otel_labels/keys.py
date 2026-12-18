@@ -217,6 +217,13 @@ RENDER_MODE = "trustabl.render.mode"
 RENDER_LINK_SCHEME = "trustabl.render.link_scheme"
 RENDER_RENDERER_PRIVILEGE = "trustabl.render.renderer_privilege"
 
+#: Template evaluation (OTL-125). Not trustabl.template.*, which names the
+#: Parameterized Template an agent was bound from.
+TEMPLATE_EVAL_INPUT_ORIGIN = "trustabl.template_eval.input_origin"
+TEMPLATE_EVAL_RENDER_PASSES = "trustabl.template_eval.render_passes"
+TEMPLATE_EVAL_RENDERER = "trustabl.template_eval.renderer"
+TEMPLATE_EVAL_CONTEXT_SECRETS = "trustabl.template_eval.context_secrets"
+
 #: "pure", not "none": an omitted key already means "unknown", and
 #: trustabl.bind.method=none means something else again.
 SIDE_EFFECTS = frozenset({"pure", "read", "write", "irreversible"})
@@ -236,6 +243,10 @@ RENDER_ORIGINS = frozenset({"model_output", "agent_reported", "tool_output"})
 RENDER_MODES = frozenset({"text", "sanitized_html", "raw_html"})
 RENDER_LINK_SCHEMES = frozenset({"allowlisted", "unchecked", "none"})
 RENDER_RENDERER_PRIVILEGES = frozenset({"sandboxed", "node_integration", "unknown"})
+TEMPLATE_EVAL_INPUT_ORIGINS = frozenset({
+    "operator", "run_conf", "external_content", "model_output", "tool_output", "mixed",
+})
+TEMPLATE_EVAL_RENDERERS = frozenset({"task_runner", "decorator", "harness", "tool"})
 
 # Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound
 # Estate (2.10), Collaboration Contracts (2.18) and Intent Extractors (2.19) of

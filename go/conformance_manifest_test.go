@@ -105,21 +105,23 @@ func sortedStrings[T ~string](values []T) []string {
 func TestEnumsMatchTheManifest(t *testing.T) {
 	enums := loadManifest(t).Enums
 	for name, got := range map[string][]string{
-		"side_effect":               sortedStrings(sideEffects),
-		"error_class":               sortedStrings(errorClasses),
-		"exit_reason":               sortedStrings(exitReasons),
-		"binding_type":              sortedStrings(bindingTypes),
-		"binding_source":            sortedStrings(bindingSources),
-		"cot_mode":                  sortedStrings(cotModes),
-		"constraint_decision":       sortedStrings(constraintDecisions),
-		"constraint_kind":           sortedStrings(constraintKinds),
-		"constraint_reason_code":    sortedStrings(constraintReasonCodes),
-		"constraint_data_class":     sortedStrings(constraintDataClasses),
-		"render_surface":            sortedStrings(renderSurfaces),
-		"render_origin":             sortedStrings(renderOrigins),
-		"render_mode":               sortedStrings(renderModes),
-		"render_link_scheme":        sortedStrings(renderLinkSchemes),
-		"render_renderer_privilege": sortedStrings(rendererPrivileges),
+		"side_effect":                sortedStrings(sideEffects),
+		"error_class":                sortedStrings(errorClasses),
+		"exit_reason":                sortedStrings(exitReasons),
+		"binding_type":               sortedStrings(bindingTypes),
+		"binding_source":             sortedStrings(bindingSources),
+		"cot_mode":                   sortedStrings(cotModes),
+		"constraint_decision":        sortedStrings(constraintDecisions),
+		"constraint_kind":            sortedStrings(constraintKinds),
+		"constraint_reason_code":     sortedStrings(constraintReasonCodes),
+		"constraint_data_class":      sortedStrings(constraintDataClasses),
+		"render_surface":             sortedStrings(renderSurfaces),
+		"render_origin":              sortedStrings(renderOrigins),
+		"render_mode":                sortedStrings(renderModes),
+		"render_link_scheme":         sortedStrings(renderLinkSchemes),
+		"render_renderer_privilege":  sortedStrings(rendererPrivileges),
+		"template_eval_input_origin": sortedStrings(templateEvalInputOrigins),
+		"template_eval_renderer":     sortedStrings(templateEvalRenderers),
 	} {
 		want := slices.Sorted(slices.Values(enums[name]))
 		if !slices.Equal(got, want) {

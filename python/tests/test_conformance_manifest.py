@@ -56,6 +56,8 @@ def test_enums_match_the_manifest():
     assert set(m["render_mode"]) == set(keys.RENDER_MODES)
     assert set(m["render_link_scheme"]) == set(keys.RENDER_LINK_SCHEMES)
     assert set(m["render_renderer_privilege"]) == set(keys.RENDER_RENDERER_PRIVILEGES)
+    assert set(m["template_eval_input_origin"]) == set(keys.TEMPLATE_EVAL_INPUT_ORIGINS)
+    assert set(m["template_eval_renderer"]) == set(keys.TEMPLATE_EVAL_RENDERERS)
 
 
 def test_the_token_key_we_may_fill_is_the_one_the_manifest_names():

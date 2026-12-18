@@ -51,6 +51,8 @@ export type {
   StopPepReason,
   StopPepStatus,
   StopScope,
+  TemplateEvalInputOrigin,
+  TemplateEvalRenderer,
 } from "./keys.js";
 
 export { CanonicalizationError, canonicalFp, canonicalJson, stripVolatile } from "./canonical.js";
@@ -64,6 +66,7 @@ export {
 } from "./spans.js";
 export { markReasoning, type ReasoningOptions } from "./reasoning.js";
 export { markRender, type Render } from "./render.js";
+export { markTemplateEval, type TemplateEval } from "./template-eval.js";
 export { markConstraint } from "./constraint.js";
 
 export { type Binding, bindAuthority } from "./authority.js";

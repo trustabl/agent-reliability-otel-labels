@@ -4,7 +4,7 @@
   "derived_from": {
     "spec": "Trustabl attribute spec",
     "spec_version": "1.8",
-    "status": "trustabl.render (event) and its five attributes (trustabl.render.surface, .origin, .mode, .link_scheme and .renderer_privilege) are the spec's 1.8 addition, with this library as their named producer; profile 1.4.0 is profile 1.3.0 plus that event. trustabl.constraint.data_class and the reason_code value GUARDIAN_UNREACHABLE are the spec's 1.7 addition: the data class comes from the OWASP ACS Guardian's answer and uses Trustabl Guard DSPM's vocabulary; GUARDIAN_UNREACHABLE is written by the host, not the Guardian, when it got no answer; profile 1.3.0 is profile 1.2.0 plus that key and value. trustabl.constraint.decision, trustabl.constraint.kind and trustabl.constraint.reason_code are the spec's 1.6 addition: their values come from the OWASP ACS Guardian's answer and this library writes them onto the host's execute_tool span (MarkConstraint); profile 1.2.0 is profile 1.1.0 plus those three keys. trustabl.cot.present, trustabl.cot.text_fp and trustabl.cot.mode are the spec's 1.5 addition, with this library as their named producer; the process keys and the policy-binding event stay reserved there and land as a later 1.x addition; profile 1.1.0 is profile 1.0.0 plus those three keys. The other trustabl.cot.* keys are batch C's (feature_labels_c)"
+    "status": "trustabl.render (event) and its five attributes (trustabl.render.surface, .origin, .mode, .link_scheme and .renderer_privilege) are the spec's 1.8 addition, with this library as their named producer; the four trustabl.template_eval.* keys (input_origin, render_passes, renderer and context_secrets) are the spec's 1.8 addition, with this library as their named producer; profile 1.4.0 is profile 1.3.0 plus that event and those four keys. trustabl.constraint.data_class and the reason_code value GUARDIAN_UNREACHABLE are the spec's 1.7 addition: the data class comes from the OWASP ACS Guardian's answer and uses Trustabl Guard DSPM's vocabulary; GUARDIAN_UNREACHABLE is written by the host, not the Guardian, when it got no answer; profile 1.3.0 is profile 1.2.0 plus that key and value. trustabl.constraint.decision, trustabl.constraint.kind and trustabl.constraint.reason_code are the spec's 1.6 addition: their values come from the OWASP ACS Guardian's answer and this library writes them onto the host's execute_tool span (MarkConstraint); profile 1.2.0 is profile 1.1.0 plus those three keys. trustabl.cot.present, trustabl.cot.text_fp and trustabl.cot.mode are the spec's 1.5 addition, with this library as their named producer; the process keys and the policy-binding event stay reserved there and land as a later 1.x addition; profile 1.1.0 is profile 1.0.0 plus those three keys. The other trustabl.cot.* keys are batch C's (feature_labels_c)"
   },
   "attributes": [
     "trustabl.step_index",
@@ -149,7 +149,11 @@
     "trustabl.stop.pep_reason",
     "trustabl.stop.duration_s",
     "trustabl.stop.residual_activity",
-    "trustabl.stop.resumed"
+    "trustabl.stop.resumed",
+    "trustabl.template_eval.input_origin",
+    "trustabl.template_eval.render_passes",
+    "trustabl.template_eval.renderer",
+    "trustabl.template_eval.context_secrets"
   ],
   "events": {
     "policy_binding": "trustabl.policy.binding",
@@ -184,6 +188,8 @@
     "render_mode": ["text", "sanitized_html", "raw_html"],
     "render_link_scheme": ["allowlisted", "unchecked", "none"],
     "render_renderer_privilege": ["sandboxed", "node_integration", "unknown"],
+    "template_eval_input_origin": ["operator", "run_conf", "external_content", "model_output", "tool_output", "mixed"],
+    "template_eval_renderer": ["task_runner", "decorator", "harness", "tool"],
     "identity_binding_kind": ["okta_user", "entra_agent_id", "ans", "ad", "aws_role"],
     "identity_debt_code": ["IDENTITY_STALE", "IDENTITY_NEQ_RUNTIME", "CEILING_UNKNOWN"],
     "admit_verdict": ["allow", "allow_obligations", "deny", "escalate"],
@@ -337,6 +343,14 @@
       "trustabl.agent_id": "the collection's section 1 cross-cutting row; the agent is gen_ai.agent.id."
     },
     "dependencies": {}
+  },
+  "template_eval": {
+    "$comment": "OTL-125 (Research Randy, accepted 2026-12-15 with a rename): did a template engine evaluate text that came from a caller, a document or a model, how many passes ran, and could the template context reach secrets? Proposed as trustabl.template.*; renamed to trustabl.template_eval.* because trustabl.template.id/version already name the Parameterized Template an agent was bound from (Parameterized Templates, 2.14). Written on the span of the task or tool that rendered the field; repeat calls on one span merge (differing origins become mixed, passes keep the highest, context_secrets true sticks, renderer comes from the call that ran the most passes). Producers write render_passes as the field's total passes and input_origin as the source of the template text itself, not of the values it inserts. Enums, counts and booleans only: no template text or values.",
+    "attributes": ["trustabl.template_eval.input_origin", "trustabl.template_eval.render_passes", "trustabl.template_eval.renderer", "trustabl.template_eval.context_secrets"],
+    "value_formats": {
+      "trustabl.template_eval.render_passes": "integer >= 1",
+      "trustabl.template_eval.context_secrets": "boolean"
+    }
   },
   "fingerprint": {
     "algorithm": "sha256",

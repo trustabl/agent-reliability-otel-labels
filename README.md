@@ -310,6 +310,48 @@ The event and its five labels are attribute spec 1.8's addition (profile 1.4.0).
 The runtime rules `agent_output_raw_html` and `agent_link_unchecked_scheme`
 read them.
 
+## Label a template evaluation
+
+When a template engine (Jinja and the like) evaluates a field, record where the
+template text came from, how many passes the field has had and whether the
+template context could reach secrets, on the span of the task or tool that
+rendered it:
+
+```python
+mark_template_eval(span, input_origin="operator", render_passes=1,
+                   renderer="task_runner", context_secrets=True)
+```
+
+```typescript
+markTemplateEval(span, { inputOrigin: "operator", renderPasses: 1, renderer: "task_runner", contextSecrets: true });
+```
+
+```go
+_ = otellabels.MarkTemplateEval(span, otellabels.TemplateEval{
+	InputOrigin: otellabels.TemplateEvalOperator, RenderPasses: 1,
+	Renderer: otellabels.TemplateEvalTaskRunner, ContextSecrets: true})
+```
+
+`input_origin` is where the template text itself came from, not the values it
+inserts: `{{ dag_run.conf.x }}` in a template the author wrote is `operator`.
+Text another component built at run time (a decorator rendering the prompt a
+function returned) is `mixed` unless you know it is a constant. `render_passes`
+is the field's total passes, counting passes made by other components: a
+component that renders an already-rendered field writes the earlier count + 1.
+Call it once per field; calls on one span merge, so a dangerous earlier field is
+never overwritten: differing origins become `mixed`, passes keep the highest,
+`context_secrets` true sticks, and the renderer comes from the call that ran
+the most passes (the earlier call on a tie). A span whose attributes cannot be
+read (a wrapper, not an SDK span) has nothing to merge with, so each call is
+written as given. It never records the template or its values. An unknown value
+raises (Go: returns an error) and writes nothing.
+
+The four labels are attribute spec 1.8's addition (profile 1.4.0). They are
+`trustabl.template_eval.*`, not `trustabl.template.*`: `trustabl.template.id`
+already names the Parameterized Template an agent was bound from. The runtime
+rules `template_eval_second_pass` and `template_eval_untrusted_template` (shadow)
+read them.
+
 ## What it writes
 
 | Attribute | On | Answers |
@@ -459,6 +501,10 @@ read them.
 | `trustabl.render.mode` | `trustabl.render` event | `text`, `sanitized_html`, `raw_html` |
 | `trustabl.render.link_scheme` | `trustabl.render` event | `allowlisted`, `unchecked`, `none` (links only) |
 | `trustabl.render.renderer_privilege` | `trustabl.render` event | `sandboxed`, `node_integration`, `unknown` |
+| `trustabl.template_eval.input_origin` | task / tool span that rendered a template field | Where did the template text come from? `operator`, `run_conf`, `external_content`, `model_output`, `tool_output`, `mixed` |
+| `trustabl.template_eval.render_passes` | task / tool span that rendered a template field | How many template-engine passes the field had in total (1 is normal; 2+ means filled-in values were evaluated again) |
+| `trustabl.template_eval.renderer` | task / tool span that rendered a template field | Which component ran the engine: `task_runner`, `decorator`, `harness`, `tool` |
+| `trustabl.template_eval.context_secrets` | task / tool span that rendered a template field | Could the template context reach connections, variables or the environment? |
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |
@@ -689,7 +735,7 @@ spec addition when this ships.
 
 | Binding | State |
 |---|---|
-| Python | implemented, 427 tests |
+| Python | implemented, 451 tests |
 | TypeScript | implemented; run against a real Vercel AI SDK agent with a scripted model |
 | Go | implemented; run against a real Google ADK agent with a scripted model |
 
