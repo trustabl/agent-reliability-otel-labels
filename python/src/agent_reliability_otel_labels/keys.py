@@ -172,6 +172,12 @@ OBLIGATION_TRIGGER = "trustabl.obligation.trigger"
 OBLIGATION_BLOCKING = "trustabl.obligation.blocking"
 #: Obligations: proof of discharge (sha256, 64 hex chars).
 OBLIGATION_EVIDENCE_HASH = "trustabl.obligation.evidence_hash"
+#: Obligations (OTL-122): the safeguard the duty requires before its effect
+#: (enum OBLIGATION_PROTECTIONS).
+OBLIGATION_PROTECTION = "trustabl.obligation.protection"
+#: Obligations (OTL-122): was the effect reached on the planned or a substitute
+#: route (enum OBLIGATION_PATHS)?
+OBLIGATION_PATH = "trustabl.obligation.path"
 
 # Stop Everywhere. Names from section 2.7 of the Trustabl OTEL Labels and Rules
 # Complete Collection unless marked PROPOSED. The stopped agent is identified by
@@ -207,6 +213,39 @@ BINDING_VERSION = "trustabl.policy.binding.version"
 BINDING_REQUIRED = "trustabl.policy.binding.required"
 BINDING_SOURCE = "trustabl.policy.binding.source"
 
+#: Render (OTL-124): one event per time the host shows model, agent or tool
+#: output to a person. A reply shown while streaming and again when final is two
+#: events, because the two displays can differ.
+RENDER_EVENT = "trustabl.render"
+RENDER_SURFACE = "trustabl.render.surface"
+RENDER_ORIGIN = "trustabl.render.origin"
+RENDER_MODE = "trustabl.render.mode"
+RENDER_LINK_SCHEME = "trustabl.render.link_scheme"
+RENDER_RENDERER_PRIVILEGE = "trustabl.render.renderer_privilege"
+
+#: Template evaluation (OTL-125). Not trustabl.template.*, which names the
+#: Parameterized Template an agent was bound from.
+TEMPLATE_EVAL_INPUT_ORIGIN = "trustabl.template_eval.input_origin"
+TEMPLATE_EVAL_RENDER_PASSES = "trustabl.template_eval.render_passes"
+TEMPLATE_EVAL_RENDERER = "trustabl.template_eval.renderer"
+TEMPLATE_EVAL_CONTEXT_SECRETS = "trustabl.template_eval.context_secrets"
+
+#: Egress TLS posture (OTL-126), on the client span of a model or tool request.
+EGRESS_TLS_VERIFY = "trustabl.egress.tls_verify"
+EGRESS_TLS_DOWNGRADE = "trustabl.egress.tls_downgrade"
+
+#: Trace context at a hop (OTL-121), on the caller's client span for a call to an
+#: MCP server, integration platform or gateway (enum TRACE_CONTEXT_HOPS).
+TRACE_CONTEXT_HOP = "trustabl.trace_context.hop"
+#: Where the request carried trace context, as sent (enum TRACE_CONTEXT_CARRIERS).
+TRACE_CONTEXT_CARRIER = "trustabl.trace_context.carrier"
+
+#: Agent handoff (OTL-123), on the receiving agent's span: the form handed-over
+#: context arrived in, the translation applied and whether it was checked.
+AGENT_HANDOFF_MEDIUM = "trustabl.agent_handoff.medium"
+AGENT_HANDOFF_MAPPER = "trustabl.agent_handoff.mapper"
+AGENT_HANDOFF_TARGET_GUARD = "trustabl.agent_handoff.target_guard"
+
 #: "pure", not "none": an omitted key already means "unknown", and
 #: trustabl.bind.method=none means something else again.
 SIDE_EFFECTS = frozenset({"pure", "read", "write", "irreversible"})
@@ -221,6 +260,22 @@ CONSTRAINT_DECISIONS = frozenset({"allow", "deny", "approve"})
 CONSTRAINT_KINDS = frozenset({"tool_class", "sandbox"})
 CONSTRAINT_REASON_CODES = frozenset({"GRANT_MISSING", "CEILING", REASON_GUARDIAN_UNREACHABLE})
 CONSTRAINT_DATA_CLASSES = frozenset({"pii", "phi", "payment_card", "credentials", "confidential", "financial"})
+RENDER_SURFACES = frozenset({"chat_stream", "chat_final", "chat_reload", "status_link", "other"})
+RENDER_ORIGINS = frozenset({"model_output", "agent_reported", "tool_output"})
+RENDER_MODES = frozenset({"text", "sanitized_html", "raw_html"})
+RENDER_LINK_SCHEMES = frozenset({"allowlisted", "unchecked", "none"})
+RENDER_RENDERER_PRIVILEGES = frozenset({"sandboxed", "node_integration", "unknown"})
+TEMPLATE_EVAL_INPUT_ORIGINS = frozenset({
+    "operator", "run_conf", "external_content", "model_output", "tool_output", "mixed",
+})
+TEMPLATE_EVAL_RENDERERS = frozenset({"task_runner", "decorator", "harness", "tool"})
+EGRESS_TLS_VERIFIES = frozenset({"full", "custom_ca", "off", "not_tls"})
+EGRESS_TLS_DOWNGRADES = frozenset({"none", "retry_unverified"})
+TRACE_CONTEXT_HOPS = frozenset({"mcp_server", "integration_platform", "gateway", "other"})
+TRACE_CONTEXT_CARRIERS = frozenset({"mcp_meta", "http_header", "vendor_header", "tool_arguments", "none"})
+AGENT_HANDOFF_MEDIUMS = frozenset({"text", "kv_cache", "hidden_state", "other"})
+AGENT_HANDOFF_MAPPERS = frozenset({"none", "pinned", "unpinned"})
+AGENT_HANDOFF_TARGET_GUARDS = frozenset({"applied", "none"})
 
 # Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound
 # Estate (2.10), Collaboration Contracts (2.18) and Intent Extractors (2.19) of
@@ -337,6 +392,8 @@ CATALOG_GRANT_TYPES = frozenset({"role", "personal", "all_employees"})
 CATALOG_LAUNCH_RESULTS = frozenset({"chat_ready", "failed"})
 OBLIGATION_STATUSES = frozenset({"pending", "fulfilled", "timed_out"})
 OBLIGATION_TRIGGERS = frozenset({"policy_verdict", "otel_rule", "ceiling_hit"})
+OBLIGATION_PROTECTIONS = frozenset({"scan", "authorization", "backup", "other"})
+OBLIGATION_PATHS = frozenset({"planned", "substitute", "unknown"})
 
 # Batch A: Graduated Containment, Sandbox Policy Assurance, Contract-Drift Alerts and Fleet
 # Watch. Names and values from sections 2.1, 2.4, 2.5 and 2.6 of the Trustabl OTEL Labels and

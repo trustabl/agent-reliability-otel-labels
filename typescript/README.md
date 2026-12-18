@@ -79,6 +79,60 @@ fingerprint reaches the span. Pass the reasoning, not the answer. The token coun
 stays OTel's `gen_ai.usage.reasoning.output_tokens`: it is filled only when your
 instrumentation left it empty.
 
+Each time the host displays model, agent or tool output to a person, call
+`markRender` on the span current at the time. It writes one `trustabl.render`
+event per display and never records the text or the link:
+
+```typescript
+markRender(span, { surface: "chat_final", origin: "model_output", mode: "text" });
+markRender(span, { surface: "status_link", origin: "agent_reported", mode: "text", linkScheme: "unchecked" });
+```
+
+When a template engine evaluates a field, call `markTemplateEval` on the span of
+the task or tool that rendered it, once per field. `inputOrigin` is where the
+template text came from (not the values it inserts) and `renderPasses` is the
+field's total passes, counting other components' passes. Calls on one span
+merge: differing origins become `mixed`, passes keep the highest,
+`contextSecrets: true` sticks, and the renderer with the most passes stays (the
+earlier one on a tie). It never records the template or its values:
+
+```typescript
+markTemplateEval(span, { inputOrigin: "operator", renderPasses: 1, renderer: "task_runner", contextSecrets: true });
+```
+
+On the client span of a model or tool request, call `markEgressTls` with the
+connection's TLS posture: `full` (certificate and hostname checked), `custom_ca`
+(checked against a custom CA bundle, such as Node's `ca:`), `off`
+(`rejectUnauthorized: false`, `NODE_TLS_REJECT_UNAUTHORIZED=0`) or `not_tls`
+(an `http://` URL). Calls on one span keep the weakest posture, and if the
+span's posture so far is verified (`full`/`custom_ca`) and this call is `off`,
+`tls_downgrade` becomes `retry_unverified` without being told; once an
+unverified posture is recorded a later `off` is not a new downgrade, and a
+later `not_tls` is a different URL and is not detected. Pass
+`downgrade: "retry_unverified"` when the unverified retry is a separate span;
+a `null` or `undefined` downgrade means `none`. It never records the host, URL
+or certificate:
+
+```typescript
+markEgressTls(span, { verify: "full" });
+markEgressTls(span, { verify: "off" }); // same span: tls_verify=off, tls_downgrade=retry_unverified
+```
+
+On the span of the agent that received handed-over work, call `markAgentHandoff` with the form
+the context arrived in, as the host observed it (with AVP, the negotiated `SessionInfo`, never
+`cross_model=`): `text`, `kv_cache`, `hidden_state` or `other`. A `text` handoff takes no
+`mapper` or `targetGuard`; any other medium needs both. `mapper` is `none` (no translation: the
+same model on both sides), `pinned` (the host checked, before use, that the translation was the
+one fixed ahead of time) or `unpinned`; `targetGuard` is `applied` (the received state itself
+was checked before the receiver generated from it) or `none`. Calls on one span keep the
+riskiest: a later `text` call writes nothing, differing non-text media become `other`, `mapper`
+keeps `unpinned` over `pinned` over `none`, and a `none` guard sticks. It never records cache
+bytes, state, a model hash or a map id:
+
+```typescript
+markAgentHandoff(span, { medium: "kv_cache", mapper: "none", targetGuard: "none" });
+```
+
 ### Identity, Admitter, Bound Estate, Collaboration, Intent (batch D)
 
 Labels for five control-plane features, emitted by the control plane or a PEP on spans it already
@@ -219,7 +273,26 @@ markIntent(span, { ruleId: "r-017", ruleSource: "observed", taskProfile: "repo-w
 | `trustabl.obligation.trigger` | a span | `policy_verdict`, `otel_rule` or `ceiling_hit`: what created it. |
 | `trustabl.obligation.blocking` | a span | Is it gating right now? |
 | `trustabl.obligation.evidence_hash` | a span | sha256 proof of discharge; only on `fulfilled`. |
+| `trustabl.obligation.protection` | the effect's span | `scan`, `authorization`, `backup` or `other`: the safeguard the duty requires before its effect. |
+| `trustabl.obligation.path` | the effect's span | `planned`, `substitute` or `unknown`: was the effect reached on the workflow's own route? |
 | `trustabl.policy.binding` (event) | agent / sandbox root | Which signed policies were loaded? |
+| `trustabl.render` (event) | host span, one per display | How was model, agent or tool output shown to a person? |
+| `trustabl.render.surface` | `trustabl.render` event | `chat_stream`, `chat_final`, `chat_reload`, `status_link`, `other` |
+| `trustabl.render.origin` | `trustabl.render` event | `model_output`, `agent_reported`, `tool_output` |
+| `trustabl.render.mode` | `trustabl.render` event | `text`, `sanitized_html`, `raw_html` |
+| `trustabl.render.link_scheme` | `trustabl.render` event | `allowlisted`, `unchecked`, `none` (links only) |
+| `trustabl.render.renderer_privilege` | `trustabl.render` event | `sandboxed`, `node_integration`, `unknown` |
+| `trustabl.template_eval.input_origin` | task / tool span that rendered a template field | Where did the template text come from? `operator`, `run_conf`, `external_content`, `model_output`, `tool_output`, `mixed` |
+| `trustabl.template_eval.render_passes` | task / tool span that rendered a template field | How many template-engine passes the field had in total (1 is normal; 2+ means filled-in values were evaluated again) |
+| `trustabl.template_eval.renderer` | task / tool span that rendered a template field | Which component ran the engine: `task_runner`, `decorator`, `harness`, `tool` |
+| `trustabl.template_eval.context_secrets` | task / tool span that rendered a template field | Could the template context reach connections, variables or the environment? |
+| `trustabl.egress.tls_verify` | client span of a model or tool request | Was the connection's certificate checked? `full` (certificate and hostname), `custom_ca` (against a custom CA bundle), `off` (not checked), `not_tls` (plain HTTP) |
+| `trustabl.egress.tls_downgrade` | client span of a model or tool request | Did a retry drop verification? `none`, `retry_unverified` |
+| `trustabl.trace_context.hop` | client span of a call to an MCP server, integration platform or gateway | Which kind of hop the request went to: `mcp_server`, `integration_platform`, `gateway`, `other` (another kind, or several on one span) |
+| `trustabl.trace_context.carrier` | client span of a call to an MCP server, integration platform or gateway | Where the request carried trace context, as sent: `mcp_meta`, `http_header`, `vendor_header`, `tool_arguments`, `none` |
+| `trustabl.agent_handoff.medium` | receiving agent span at handoff | How did handed-over context arrive? `text`, `kv_cache`, `hidden_state`, `other` |
+| `trustabl.agent_handoff.mapper` | receiving agent span at handoff | Was the translation into the receiver's model the one fixed ahead of time? `none`, `pinned`, `unpinned`; absent for `text` |
+| `trustabl.agent_handoff.target_guard` | receiving agent span at handoff | Was the received state checked before use? `applied`, `none`; absent for `text` |
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |
@@ -227,25 +300,6 @@ markIntent(span, { ruleId: "r-017", ruleSource: "observed", taskProfile: "repo-w
 | `trustabl.constraint.kind` | tool calls | `tool_class` or `sandbox`: which check covered the call. Omitted when no check examined it. Spec 1.6. |
 | `trustabl.constraint.reason_code` | tool calls | `GRANT_MISSING` or `CEILING` when Guard said why (spec 1.6); `GUARDIAN_UNREACHABLE` when the host got no answer and refused the call (spec 1.7). |
 | `trustabl.constraint.data_class` | tool calls | The data the call touched, as a sorted list: `pii`, `phi`, `payment_card`, `credentials`, `confidential`, `financial` (Trustabl Guard DSPM's classes). Omitted when Guard named none. Spec 1.7. |
-
-### Company Policy, Budget, Spending, Catalog, Obligations (batch B)
-
-Labels for four control-plane features, emitted by the Console or control plane on spans it
-already creates. Every name and enum value is the one in sections 2.3, 2.9, 2.11 and 2.16 of the
-Trustabl OTEL Labels and Rules Complete Collection (29 Nov 2026); none is proposed. The agent is
-`gen_ai.agent.id`. Ids, hashes, enums, numbers and booleans only: no policy text, no content. An
-id is 1 to 64 characters with no whitespace; a hash is a lowercase sha256 hex digest. Amounts are
-plain numbers (the collection names no currency). A label you do not pass is not written; zero and
-`false` are real answers and are written.
-
-```typescript
-markCompanyPolicy(span, { version: "v12", enforcement: "block", stage: "production",
-                          graceRemainingDays: 14, securityRule: true, agentId: "agent-7" });
-markBudget(span, { packId: "customer-facing-v3", meter: "money", remainingPct: 18 });
-markSpend(span, { reservationId: "rsv_01", functionTag: "airline", hitlRequired: true });
-markCatalogLaunch(span, { entryId: "cat_01", pinnedVersion: "v7", launchResult: "failed" });
-markObligation(span, { obligationId: "obl_01", status: "pending", blocking: true });
-
 | `trustabl.hook.status` | endpoint spans | `enabled` or `disabled`: are the Level-1 hooks on? |
 | `trustabl.containment_level` | control-plane spans | `discover`, `constrain`, `isolate` or `graduate`: where on the ladder? |
 | `trustabl.policy.ceiling_hit` | endpoint / PEP spans | Did the agent try to exceed its ceiling? |
@@ -282,6 +336,37 @@ markObligation(span, { obligationId: "obl_01", status: "pending", blocking: true
 The 22 rows from `trustabl.hook.status` to `trustabl.fleet.blacklist_active` (hook, containment,
 sandbox, drift and fleet labels, before the Stop Everywhere rows) are the Complete Collection's batch A feature labels. The helpers are
 `markContainment`, `markSandboxAssurance`, `markContractDrift` and `markFleetWatch`. They are not in the attribute spec yet. See the repository README.
+
+### Company Policy, Budget, Spending, Catalog, Obligations (batch B)
+
+Labels for four control-plane features, emitted by the Console or control plane on spans it
+already creates. Every name and enum value is the one in sections 2.3, 2.9, 2.11 and 2.16 of the
+Trustabl OTEL Labels and Rules Complete Collection (29 Nov 2026); none is proposed. The agent is
+`gen_ai.agent.id`. Ids, hashes, enums, numbers and booleans only: no policy text, no content. An
+id is 1 to 64 characters with no whitespace; a hash is a lowercase sha256 hex digest. Amounts are
+plain numbers (the collection names no currency). A label you do not pass is not written; zero and
+`false` are real answers and are written.
+
+`trustabl.obligation.protection` and `trustabl.obligation.path` are not from the collection: they
+are the OTL-122 addition (attribute spec 1.8), for an effect reached by another route after a
+failure. Mark a duty fulfilled with `evidenceHash` only when the evidence is for this resource;
+evidence for another resource leaves it pending. Write `protection` and `path` only on the effect's
+span, with the status at that moment; a new resource gets a new obligation id, and each obligation
+gets its own span. A `protection` or `path` that is `null` or `undefined` is not written. When a
+span already records a `path` for the same obligation id, a repeat call keeps the riskiest `path`
+(`substitute` > `unknown` > `planned`); everything else, the status and `evidenceHash` included, is
+written as given, the last call winning. A span with no `path`, or a `path` for another obligation,
+takes each call as given, and so does a span whose attributes cannot be read.
+
+```typescript
+markCompanyPolicy(span, { version: "v12", enforcement: "block", stage: "production",
+                          graceRemainingDays: 14, securityRule: true, agentId: "agent-7" });
+markBudget(span, { packId: "customer-facing-v3", meter: "money", remainingPct: 18 });
+markSpend(span, { reservationId: "rsv_01", functionTag: "airline", hitlRequired: true });
+markCatalogLaunch(span, { entryId: "cat_01", pinnedVersion: "v7", launchResult: "failed" });
+markObligation(span, { obligationId: "obl_01", status: "pending", blocking: true,
+                       protection: "scan", path: "planned" });
+```
 
 ### Stop Everywhere (pilot)
 

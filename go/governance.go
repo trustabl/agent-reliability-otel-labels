@@ -298,10 +298,70 @@ type ObligationState struct {
 	// EvidenceHash is the sha256 proof of discharge. Refused unless Status is
 	// ObligationFulfilled.
 	EvidenceHash string
-	AgentID      string
+	// Protection is the safeguard the duty requires before its effect; empty
+	// means omitted.
+	Protection ObligationProtection
+	// Path says whether the effect was reached on the planned route or a
+	// substitute one; empty means omitted.
+	Path    ObligationPath
+	AgentID string
+}
+
+// Riskiest last. A recorded path is never replaced by a lower one.
+var obligationPathRisk = map[string]int{string(PathPlanned): 0, string(PathUnknown): 1, string(PathSubstitute): 2}
+
+// recordedString is the string already on the span under key, else "".
+func recordedString(span trace.Span, key string) string {
+	v, found, _ := existing(span, attribute.Key(key))
+	if !found || v.Type() != attribute.STRING {
+		return ""
+	}
+	return v.AsString()
+}
+
+// recordedPath is the path the span records for obligationID, else "": a path
+// that is not one of its strings, or one recorded for another obligation,
+// counts as absent.
+func recordedPath(span trace.Span, obligationID string) string {
+	if recordedString(span, KeyObligationID) != obligationID {
+		return ""
+	}
+	p := recordedString(span, KeyObligationPath)
+	if _, ok := obligationPathRisk[p]; !ok {
+		return ""
+	}
+	return p
+}
+
+// riskierPath keeps the recorded path unless the given one is at least as risky.
+func riskierPath(recorded, given string) string {
+	if recorded == "" || (given != "" && obligationPathRisk[given] >= obligationPathRisk[recorded]) {
+		return given
+	}
+	return recorded
 }
 
 // MarkObligation labels the span with an Obligation's lifecycle state.
+//
+// Protection names the safeguard the duty requires before its effect; Path
+// says whether the effect was reached on the planned route or a substitute
+// one after a failure, or unknown. Mark a duty fulfilled with EvidenceHash
+// only when the evidence is bound to this resource; evidence for another
+// resource leaves it pending. Write Protection and Path only on the span of
+// the effect itself (or a child of it), with the status as it stands then;
+// use a new ObligationID per protection and resource, and one obligation per
+// span.
+//
+// An empty optional field means not given, and nothing is written for it. An
+// invalid value returns an error and writes nothing.
+//
+// Repeat calls on one span: when the span already records a path for the same
+// ObligationID, Path keeps the riskiest value (substitute > unknown >
+// planned). Everything else, Status and EvidenceHash included, is written as
+// given, the last call winning. A span that records no path, or a path for
+// another obligation, takes each call as given. A recorded id or path that is
+// not one of its strings counts as absent, and a span whose attributes cannot
+// be read takes each call as given.
 func MarkObligation(span trace.Span, o ObligationState) error {
 	if unusable(span) {
 		return nil
@@ -311,6 +371,8 @@ func MarkObligation(span trace.Span, o ObligationState) error {
 		checkEnum("Status", o.Status, obligationStatuses),
 		checkOptEnum("Trigger", o.Trigger, obligationTriggers),
 		checkGovHash("EvidenceHash", o.EvidenceHash),
+		checkOptEnum("Protection", o.Protection, obligationProtections),
+		checkOptEnum("Path", o.Path, obligationPaths),
 		checkOptGovID("AgentID", o.AgentID),
 	}
 	if o.EvidenceHash != "" && o.Status != ObligationFulfilled {
@@ -319,12 +381,16 @@ func MarkObligation(span trace.Span, o ObligationState) error {
 	if err := errors.Join(errs...); err != nil {
 		return err
 	}
+	// The effect's snapshot: a repeat call never weakens its path.
+	path := riskierPath(recordedPath(span, o.ObligationID), string(o.Path))
 	var a govAttrs
 	a.str(KeyObligationID, o.ObligationID)
 	a.str(KeyObligationStatus, string(o.Status))
 	a.str(KeyObligationTrigger, string(o.Trigger))
 	a.boolean(KeyObligationBlocking, o.Blocking)
 	a.str(KeyObligationEvidenceHash, o.EvidenceHash)
+	a.str(KeyObligationProtection, string(o.Protection))
+	a.str(KeyObligationPath, path)
 	govWrite(span, a, o.AgentID)
 	return nil
 }

@@ -9,6 +9,9 @@
 export * as keys from "./keys.js";
 export type {
   AdmitVerdict,
+  AgentHandoffMapper,
+  AgentHandoffMedium,
+  AgentHandoffTargetGuard,
   BindBudgetBand,
   BindCertStatus,
   BindingSource,
@@ -28,11 +31,15 @@ export type {
   DriftPep,
   DspmResidualVerdict,
   EdgeType,
+  EgressTlsDowngrade,
+  EgressTlsVerify,
   ErrorClass,
   ExitReason,
   HookStatus,
   IdentityBindingKind,
   IdentityDebtCode,
+  ObligationPath,
+  ObligationProtection,
   ObligationStatus,
   ObligationTrigger,
   PayloadType,
@@ -40,12 +47,21 @@ export type {
   ProbePattern,
   ProofResult,
   ProverResult,
+  RenderLinkScheme,
+  RenderMode,
+  RenderOrigin,
+  RenderSurface,
+  RendererPrivilege,
   RuleSource,
   SessionBand,
   SideEffect,
   StopPepReason,
   StopPepStatus,
   StopScope,
+  TemplateEvalInputOrigin,
+  TemplateEvalRenderer,
+  TraceContextCarrier,
+  TraceContextHop,
 } from "./keys.js";
 
 export { CanonicalizationError, canonicalFp, canonicalJson, stripVolatile } from "./canonical.js";
@@ -58,6 +74,11 @@ export {
   type ToolSpanOptions,
 } from "./spans.js";
 export { markReasoning, type ReasoningOptions } from "./reasoning.js";
+export { markRender, type Render } from "./render.js";
+export { markTemplateEval, type TemplateEval } from "./template-eval.js";
+export { type EgressTls, markEgressTls } from "./egress.js";
+export { markTraceContext, type TraceContextSent } from "./trace-context.js";
+export { type AgentHandoff, markAgentHandoff } from "./agent-handoff.js";
 export { ERROR_TYPE_GUARDIAN_UNREACHABLE, markConstraint, markGuardianUnreachable } from "./constraint.js";
 
 export { type Binding, bindAuthority } from "./authority.js";

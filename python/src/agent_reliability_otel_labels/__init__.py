@@ -20,10 +20,15 @@ from agent_reliability_otel_labels.governance import (
     mark_budget, mark_catalog_launch, mark_company_policy, mark_obligation, mark_spend,
 )
 from agent_reliability_otel_labels.reasoning import mark_reasoning
+from agent_reliability_otel_labels.render import mark_render
 from agent_reliability_otel_labels.run import Run, mark_expected_tools, mark_handoff, mark_run_end
 from agent_reliability_otel_labels.spans import mark_progress, mark_retrieval_span, mark_tool_span
+from agent_reliability_otel_labels.template_eval import mark_template_eval
 from agent_reliability_otel_labels.containment import mark_containment
 from agent_reliability_otel_labels.drift import mark_contract_drift
+from agent_reliability_otel_labels.egress import mark_egress_tls
+from agent_reliability_otel_labels.trace_context import mark_trace_context
+from agent_reliability_otel_labels.agent_handoff import mark_agent_handoff
 from agent_reliability_otel_labels.fleet import mark_fleet_watch
 from agent_reliability_otel_labels.sandbox import mark_sandbox_assurance
 from agent_reliability_otel_labels.stop import (
@@ -71,5 +76,10 @@ __all__ = [
     "mark_stop_pep",
     "mark_stop_residual",
     "mark_stop_resumed",
+    "mark_render",
+    "mark_template_eval",
+    "mark_egress_tls",
+    "mark_trace_context",
+    "mark_agent_handoff",
     "keys",
 ]

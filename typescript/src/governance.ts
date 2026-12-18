@@ -15,7 +15,7 @@
 import type { Span } from "@opentelemetry/api";
 
 import * as k from "./keys.js";
-import { checkEnum, isUnusable } from "./spans.js";
+import { checkEnum, existing, isUnusable } from "./spans.js";
 
 const AGENT_ID = "gen_ai.agent.id";
 
@@ -231,12 +231,57 @@ export interface ObligationOptions {
   blocking?: boolean;
   /** sha256 proof of discharge. Refused unless status is "fulfilled". */
   evidenceHash?: string;
+  /** The safeguard the duty requires before its effect. */
+  protection?: k.ObligationProtection;
+  /** Was the effect reached on the planned route or a substitute one? */
+  path?: k.ObligationPath;
   agentId?: string;
+}
+
+/** Riskiest last. A recorded path is never replaced by a lower one. */
+const PATH_RISK: Readonly<Record<string, number>> = { planned: 0, unknown: 1, substitute: 2 };
+
+/**
+ * The path the span records for obligationId, else undefined: a path that is
+ * not one of its strings, or one recorded for another obligation, counts as
+ * absent.
+ */
+function recordedPath(span: Span, obligationId: string): string | undefined {
+  const id = existing(span, k.OBLIGATION_ID);
+  if (typeof id !== "string" || id !== obligationId) return undefined;
+  const path = existing(span, k.OBLIGATION_PATH);
+  return typeof path === "string" && Object.hasOwn(PATH_RISK, path) ? path : undefined;
+}
+
+function riskierPath(earlier: string | undefined, given: string | undefined): string | undefined {
+  if (earlier === undefined || (given != null && PATH_RISK[given] >= PATH_RISK[earlier])) return given;
+  return earlier;
 }
 
 /**
  * Label the span with an Obligation's lifecycle state. Emit a new span when the
  * status changes; a rule reads the latest status per obligation id.
+ *
+ * `protection` names the safeguard the duty requires before its effect;
+ * `path` says whether the effect was reached on the "planned" route or a
+ * "substitute" one after a failure, or "unknown". Mark a duty fulfilled with
+ * `evidenceHash` only when the evidence is bound to this resource; evidence
+ * for another resource leaves it pending. Write `protection` and `path` only
+ * on the span of the effect itself (or a child of it), with the status as it
+ * stands then; use a new obligation id per protection and resource, and one
+ * obligation per span.
+ *
+ * null or undefined means not given, and nothing is written for it. An
+ * invalid value (unknown, wrong type, or "") throws RangeError and writes
+ * nothing.
+ *
+ * Repeat calls on one span: when the span already records a path for the
+ * same obligation id, `path` keeps the riskiest value (substitute > unknown >
+ * planned). Everything else, `status` and `evidenceHash` included, is written
+ * as given, the last call winning. A span that records no path, or a path for
+ * another obligation, takes each call as given. A recorded id or path that is
+ * not one of its strings counts as absent, and a span whose attributes cannot
+ * be read takes each call as given.
  */
 export function markObligation(span: Span | undefined, o: ObligationOptions): void {
   if (isUnusable(span)) return;
@@ -250,7 +295,11 @@ export function markObligation(span: Span | undefined, o: ObligationOptions): vo
       throw new RangeError("evidenceHash is the proof of discharge: only with status 'fulfilled'");
     }
   }
+  if (o.protection != null) checkEnum("protection", o.protection, k.OBLIGATION_PROTECTIONS);
+  if (o.path != null) checkEnum("path", o.path, k.OBLIGATION_PATHS);
   if (o.agentId != null) checkId("agentId", o.agentId);
+  // The effect's snapshot: a repeat call never weakens its path.
+  const path = riskierPath(recordedPath(span, o.obligationId), o.path ?? undefined);
   write(
     span,
     [
@@ -259,6 +308,8 @@ export function markObligation(span: Span | undefined, o: ObligationOptions): vo
       [k.OBLIGATION_TRIGGER, o.trigger],
       [k.OBLIGATION_BLOCKING, o.blocking],
       [k.OBLIGATION_EVIDENCE_HASH, o.evidenceHash],
+      [k.OBLIGATION_PROTECTION, o.protection],
+      [k.OBLIGATION_PATH, path],
     ],
     o.agentId,
   );

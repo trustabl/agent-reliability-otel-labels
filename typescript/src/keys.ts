@@ -174,6 +174,10 @@ export const OBLIGATION_TRIGGER = "trustabl.obligation.trigger";
 export const OBLIGATION_BLOCKING = "trustabl.obligation.blocking";
 /** Obligations: proof of discharge (sha256, 64 hex chars). */
 export const OBLIGATION_EVIDENCE_HASH = "trustabl.obligation.evidence_hash";
+/** Obligations (OTL-122): the safeguard the duty requires before its effect (enum OBLIGATION_PROTECTIONS). */
+export const OBLIGATION_PROTECTION = "trustabl.obligation.protection";
+/** Obligations (OTL-122): was the effect reached on the planned or a substitute route (enum OBLIGATION_PATHS)? */
+export const OBLIGATION_PATH = "trustabl.obligation.path";
 
 // Stop Everywhere. Names from section 2.7 of the Trustabl OTEL Labels and Rules
 // Complete Collection unless marked PROPOSED. The stopped agent is identified by
@@ -213,6 +217,37 @@ export const BINDING_VERSION = "trustabl.policy.binding.version";
 export const BINDING_REQUIRED = "trustabl.policy.binding.required";
 export const BINDING_SOURCE = "trustabl.policy.binding.source";
 
+/** Render (OTL-124): one event per time the host shows model, agent or tool output to a person. */
+export const RENDER_EVENT = "trustabl.render";
+export const RENDER_SURFACE = "trustabl.render.surface";
+export const RENDER_ORIGIN = "trustabl.render.origin";
+export const RENDER_MODE = "trustabl.render.mode";
+export const RENDER_LINK_SCHEME = "trustabl.render.link_scheme";
+export const RENDER_RENDERER_PRIVILEGE = "trustabl.render.renderer_privilege";
+
+/** Template evaluation (OTL-125). Not trustabl.template.*, which names the Parameterized Template an agent was bound from. */
+export const TEMPLATE_EVAL_INPUT_ORIGIN = "trustabl.template_eval.input_origin";
+export const TEMPLATE_EVAL_RENDER_PASSES = "trustabl.template_eval.render_passes";
+export const TEMPLATE_EVAL_RENDERER = "trustabl.template_eval.renderer";
+export const TEMPLATE_EVAL_CONTEXT_SECRETS = "trustabl.template_eval.context_secrets";
+
+/** Egress TLS posture (OTL-126), on the client span of a model or tool request. */
+export const EGRESS_TLS_VERIFY = "trustabl.egress.tls_verify";
+export const EGRESS_TLS_DOWNGRADE = "trustabl.egress.tls_downgrade";
+
+/**
+ * Trace context at a hop (OTL-121), on the caller's client span for a call to an
+ * MCP server, integration platform or gateway (enum TRACE_CONTEXT_HOPS).
+ */
+export const TRACE_CONTEXT_HOP = "trustabl.trace_context.hop";
+/** Where the request carried trace context, as sent (enum TRACE_CONTEXT_CARRIERS). */
+export const TRACE_CONTEXT_CARRIER = "trustabl.trace_context.carrier";
+
+/** Agent handoff (OTL-123), on the receiving agent's span. */
+export const AGENT_HANDOFF_MEDIUM = "trustabl.agent_handoff.medium";
+export const AGENT_HANDOFF_MAPPER = "trustabl.agent_handoff.mapper";
+export const AGENT_HANDOFF_TARGET_GUARD = "trustabl.agent_handoff.target_guard";
+
 /**
  * "pure", not "none": an omitted key already means "unknown", and
  * trustabl.bind.method=none means something else again.
@@ -230,6 +265,27 @@ const BINDING_TYPE_VALUES = [
 ] as const;
 const BINDING_SOURCE_VALUES = ["entrypoint", "inherited", "sidecar", "external"] as const;
 const COT_MODE_VALUES = ["explicit_cot", "latent", "symbolic", "hybrid", "none"] as const;
+const RENDER_SURFACE_VALUES = ["chat_stream", "chat_final", "chat_reload", "status_link", "other"] as const;
+const RENDER_ORIGIN_VALUES = ["model_output", "agent_reported", "tool_output"] as const;
+const RENDER_MODE_VALUES = ["text", "sanitized_html", "raw_html"] as const;
+const RENDER_LINK_SCHEME_VALUES = ["allowlisted", "unchecked", "none"] as const;
+const RENDER_RENDERER_PRIVILEGE_VALUES = ["sandboxed", "node_integration", "unknown"] as const;
+const TEMPLATE_EVAL_INPUT_ORIGIN_VALUES = [
+  "operator",
+  "run_conf",
+  "external_content",
+  "model_output",
+  "tool_output",
+  "mixed",
+] as const;
+const TEMPLATE_EVAL_RENDERER_VALUES = ["task_runner", "decorator", "harness", "tool"] as const;
+const EGRESS_TLS_VERIFY_VALUES = ["full", "custom_ca", "off", "not_tls"] as const;
+const EGRESS_TLS_DOWNGRADE_VALUES = ["none", "retry_unverified"] as const;
+const TRACE_CONTEXT_HOP_VALUES = ["mcp_server", "integration_platform", "gateway", "other"] as const;
+const TRACE_CONTEXT_CARRIER_VALUES = ["mcp_meta", "http_header", "vendor_header", "tool_arguments", "none"] as const;
+const AGENT_HANDOFF_MEDIUM_VALUES = ["text", "kv_cache", "hidden_state", "other"] as const;
+const AGENT_HANDOFF_MAPPER_VALUES = ["none", "pinned", "unpinned"] as const;
+const AGENT_HANDOFF_TARGET_GUARD_VALUES = ["applied", "none"] as const;
 
 export type SideEffect = (typeof SIDE_EFFECT_VALUES)[number];
 export type ErrorClass = (typeof ERROR_CLASS_VALUES)[number];
@@ -237,6 +293,20 @@ export type ExitReason = (typeof EXIT_REASON_VALUES)[number];
 export type BindingType = (typeof BINDING_TYPE_VALUES)[number];
 export type BindingSource = (typeof BINDING_SOURCE_VALUES)[number];
 export type CotMode = (typeof COT_MODE_VALUES)[number];
+export type RenderSurface = (typeof RENDER_SURFACE_VALUES)[number];
+export type RenderOrigin = (typeof RENDER_ORIGIN_VALUES)[number];
+export type RenderMode = (typeof RENDER_MODE_VALUES)[number];
+export type RenderLinkScheme = (typeof RENDER_LINK_SCHEME_VALUES)[number];
+export type RendererPrivilege = (typeof RENDER_RENDERER_PRIVILEGE_VALUES)[number];
+export type TemplateEvalInputOrigin = (typeof TEMPLATE_EVAL_INPUT_ORIGIN_VALUES)[number];
+export type TemplateEvalRenderer = (typeof TEMPLATE_EVAL_RENDERER_VALUES)[number];
+export type EgressTlsVerify = (typeof EGRESS_TLS_VERIFY_VALUES)[number];
+export type EgressTlsDowngrade = (typeof EGRESS_TLS_DOWNGRADE_VALUES)[number];
+export type TraceContextHop = (typeof TRACE_CONTEXT_HOP_VALUES)[number];
+export type TraceContextCarrier = (typeof TRACE_CONTEXT_CARRIER_VALUES)[number];
+export type AgentHandoffMedium = (typeof AGENT_HANDOFF_MEDIUM_VALUES)[number];
+export type AgentHandoffMapper = (typeof AGENT_HANDOFF_MAPPER_VALUES)[number];
+export type AgentHandoffTargetGuard = (typeof AGENT_HANDOFF_TARGET_GUARD_VALUES)[number];
 
 // Typed as sets of string so a JavaScript caller's unchecked value can be
 // tested with .has() without a cast.
@@ -246,6 +316,20 @@ export const EXIT_REASONS: ReadonlySet<string> = new Set(EXIT_REASON_VALUES);
 export const BINDING_TYPES: ReadonlySet<string> = new Set(BINDING_TYPE_VALUES);
 export const BINDING_SOURCES: ReadonlySet<string> = new Set(BINDING_SOURCE_VALUES);
 export const COT_MODES: ReadonlySet<string> = new Set(COT_MODE_VALUES);
+export const RENDER_SURFACES: ReadonlySet<string> = new Set(RENDER_SURFACE_VALUES);
+export const RENDER_ORIGINS: ReadonlySet<string> = new Set(RENDER_ORIGIN_VALUES);
+export const RENDER_MODES: ReadonlySet<string> = new Set(RENDER_MODE_VALUES);
+export const RENDER_LINK_SCHEMES: ReadonlySet<string> = new Set(RENDER_LINK_SCHEME_VALUES);
+export const RENDER_RENDERER_PRIVILEGES: ReadonlySet<string> = new Set(RENDER_RENDERER_PRIVILEGE_VALUES);
+export const TEMPLATE_EVAL_INPUT_ORIGINS: ReadonlySet<string> = new Set(TEMPLATE_EVAL_INPUT_ORIGIN_VALUES);
+export const TEMPLATE_EVAL_RENDERERS: ReadonlySet<string> = new Set(TEMPLATE_EVAL_RENDERER_VALUES);
+export const EGRESS_TLS_VERIFIES: ReadonlySet<string> = new Set(EGRESS_TLS_VERIFY_VALUES);
+export const EGRESS_TLS_DOWNGRADES: ReadonlySet<string> = new Set(EGRESS_TLS_DOWNGRADE_VALUES);
+export const TRACE_CONTEXT_HOPS: ReadonlySet<string> = new Set(TRACE_CONTEXT_HOP_VALUES);
+export const TRACE_CONTEXT_CARRIERS: ReadonlySet<string> = new Set(TRACE_CONTEXT_CARRIER_VALUES);
+export const AGENT_HANDOFF_MEDIUMS: ReadonlySet<string> = new Set(AGENT_HANDOFF_MEDIUM_VALUES);
+export const AGENT_HANDOFF_MAPPERS: ReadonlySet<string> = new Set(AGENT_HANDOFF_MAPPER_VALUES);
+export const AGENT_HANDOFF_TARGET_GUARDS: ReadonlySet<string> = new Set(AGENT_HANDOFF_TARGET_GUARD_VALUES);
 // Plain strings, not types: these values arrive in another process's answer at
 // run time, so they are filtered, never typed by a caller.
 export const CONSTRAINT_DECISIONS: ReadonlySet<string> = new Set(["allow", "deny", "approve"]);
@@ -406,6 +490,8 @@ const CATALOG_GRANT_TYPE_VALUES = ["role", "personal", "all_employees"] as const
 const CATALOG_LAUNCH_RESULT_VALUES = ["chat_ready", "failed"] as const;
 const OBLIGATION_STATUS_VALUES = ["pending", "fulfilled", "timed_out"] as const;
 const OBLIGATION_TRIGGER_VALUES = ["policy_verdict", "otel_rule", "ceiling_hit"] as const;
+const OBLIGATION_PROTECTION_VALUES = ["scan", "authorization", "backup", "other"] as const;
+const OBLIGATION_PATH_VALUES = ["planned", "substitute", "unknown"] as const;
 
 export type CompanyPolicyEnforcement = (typeof COMPANY_POLICY_ENFORCEMENT_VALUES)[number];
 export type CompanyPolicyStage = (typeof COMPANY_POLICY_STAGE_VALUES)[number];
@@ -415,6 +501,8 @@ export type CatalogGrantType = (typeof CATALOG_GRANT_TYPE_VALUES)[number];
 export type CatalogLaunchResult = (typeof CATALOG_LAUNCH_RESULT_VALUES)[number];
 export type ObligationStatus = (typeof OBLIGATION_STATUS_VALUES)[number];
 export type ObligationTrigger = (typeof OBLIGATION_TRIGGER_VALUES)[number];
+export type ObligationProtection = (typeof OBLIGATION_PROTECTION_VALUES)[number];
+export type ObligationPath = (typeof OBLIGATION_PATH_VALUES)[number];
 
 export const COMPANY_POLICY_ENFORCEMENTS: ReadonlySet<string> = new Set(COMPANY_POLICY_ENFORCEMENT_VALUES);
 export const COMPANY_POLICY_STAGES: ReadonlySet<string> = new Set(COMPANY_POLICY_STAGE_VALUES);
@@ -424,6 +512,8 @@ export const CATALOG_GRANT_TYPES: ReadonlySet<string> = new Set(CATALOG_GRANT_TY
 export const CATALOG_LAUNCH_RESULTS: ReadonlySet<string> = new Set(CATALOG_LAUNCH_RESULT_VALUES);
 export const OBLIGATION_STATUSES: ReadonlySet<string> = new Set(OBLIGATION_STATUS_VALUES);
 export const OBLIGATION_TRIGGERS: ReadonlySet<string> = new Set(OBLIGATION_TRIGGER_VALUES);
+export const OBLIGATION_PROTECTIONS: ReadonlySet<string> = new Set(OBLIGATION_PROTECTION_VALUES);
+export const OBLIGATION_PATHS: ReadonlySet<string> = new Set(OBLIGATION_PATH_VALUES);
 
 // Batch A: Graduated Containment, Sandbox Policy Assurance, Contract-Drift Alerts and Fleet
 // Watch. Names and values from sections 2.1, 2.4, 2.5 and 2.6 of the Trustabl OTEL Labels and

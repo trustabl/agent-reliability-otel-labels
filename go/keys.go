@@ -107,6 +107,12 @@ const (
 	KeyObligationBlocking = "trustabl.obligation.blocking"
 	// Obligations: proof of discharge (sha256, 64 hex chars).
 	KeyObligationEvidenceHash = "trustabl.obligation.evidence_hash"
+	// Obligations (OTL-122): the safeguard the duty requires before its effect
+	// (ObligationProtection).
+	KeyObligationProtection = "trustabl.obligation.protection"
+	// Obligations (OTL-122): was the effect reached on the planned or a
+	// substitute route (ObligationPath)?
+	KeyObligationPath = "trustabl.obligation.path"
 )
 
 // Stop Everywhere. Names from section 2.7 of the Trustabl OTEL Labels and
@@ -155,6 +161,17 @@ const (
 	KeyBindingVersion  = "trustabl.policy.binding.version"
 	KeyBindingRequired = "trustabl.policy.binding.required"
 	KeyBindingSource   = "trustabl.policy.binding.source"
+)
+
+// Render (OTL-124): one event per time the host shows model, agent or tool
+// output to a person.
+const (
+	EventRender                = "trustabl.render"
+	KeyRenderSurface           = "trustabl.render.surface"
+	KeyRenderOrigin            = "trustabl.render.origin"
+	KeyRenderMode              = "trustabl.render.mode"
+	KeyRenderLinkScheme        = "trustabl.render.link_scheme"
+	KeyRenderRendererPrivilege = "trustabl.render.renderer_privilege"
 )
 
 // SideEffect classifies what a tool does to the world. "pure", not "none": an
@@ -224,15 +241,195 @@ const (
 	ModeNone        CotMode = "none"
 )
 
+// RenderSurface names the display path a reply took.
+type RenderSurface string
+
+const (
+	RenderChatStream RenderSurface = "chat_stream"
+	RenderChatFinal  RenderSurface = "chat_final"
+	RenderChatReload RenderSurface = "chat_reload"
+	RenderStatusLink RenderSurface = "status_link"
+	RenderOther      RenderSurface = "other"
+)
+
+// RenderOrigin names who produced the displayed content.
+type RenderOrigin string
+
+const (
+	OriginModelOutput   RenderOrigin = "model_output"
+	OriginAgentReported RenderOrigin = "agent_reported"
+	OriginToolOutput    RenderOrigin = "tool_output"
+)
+
+// RenderMode names how the content was inserted.
+type RenderMode string
+
+const (
+	RenderText          RenderMode = "text"
+	RenderSanitizedHTML RenderMode = "sanitized_html"
+	RenderRawHTML       RenderMode = "raw_html"
+)
+
+// RenderLinkScheme says whether a displayed link's scheme was checked.
+type RenderLinkScheme string
+
+const (
+	LinkSchemeAllowlisted RenderLinkScheme = "allowlisted"
+	LinkSchemeUnchecked   RenderLinkScheme = "unchecked"
+	LinkSchemeNone        RenderLinkScheme = "none"
+)
+
+// RendererPrivilege says how privileged the code that rendered it was.
+type RendererPrivilege string
+
+const (
+	RendererSandboxed       RendererPrivilege = "sandboxed"
+	RendererNodeIntegration RendererPrivilege = "node_integration"
+	RendererUnknown         RendererPrivilege = "unknown"
+)
+
+// Template evaluation (OTL-125). Not trustabl.template.*, which names the
+// Parameterized Template an agent was bound from.
+const (
+	KeyTemplateEvalInputOrigin    = "trustabl.template_eval.input_origin"
+	KeyTemplateEvalRenderPasses   = "trustabl.template_eval.render_passes"
+	KeyTemplateEvalRenderer       = "trustabl.template_eval.renderer"
+	KeyTemplateEvalContextSecrets = "trustabl.template_eval.context_secrets"
+)
+
+// TemplateEvalInputOrigin says where the text the engine evaluated came from.
+type TemplateEvalInputOrigin string
+
+const (
+	TemplateEvalOperator        TemplateEvalInputOrigin = "operator"
+	TemplateEvalRunConf         TemplateEvalInputOrigin = "run_conf"
+	TemplateEvalExternalContent TemplateEvalInputOrigin = "external_content"
+	TemplateEvalModelOutput     TemplateEvalInputOrigin = "model_output"
+	TemplateEvalToolOutput      TemplateEvalInputOrigin = "tool_output"
+	TemplateEvalMixed           TemplateEvalInputOrigin = "mixed"
+)
+
+// TemplateEvalRenderer names the component that ran the template engine.
+type TemplateEvalRenderer string
+
+const (
+	TemplateEvalTaskRunner TemplateEvalRenderer = "task_runner"
+	TemplateEvalDecorator  TemplateEvalRenderer = "decorator"
+	TemplateEvalHarness    TemplateEvalRenderer = "harness"
+	TemplateEvalTool       TemplateEvalRenderer = "tool"
+)
+
+// Egress TLS posture (OTL-126), on the client span of a model or tool request.
+const (
+	KeyEgressTLSVerify    = "trustabl.egress.tls_verify"
+	KeyEgressTLSDowngrade = "trustabl.egress.tls_downgrade"
+)
+
+// EgressTLSVerify says whether the connection's certificate was checked.
+type EgressTLSVerify string
+
+const (
+	TLSFull     EgressTLSVerify = "full"
+	TLSCustomCA EgressTLSVerify = "custom_ca"
+	TLSOff      EgressTLSVerify = "off"
+	TLSNotTLS   EgressTLSVerify = "not_tls"
+)
+
+// EgressTLSDowngrade says whether a retry dropped verification.
+type EgressTLSDowngrade string
+
+const (
+	DowngradeNone            EgressTLSDowngrade = "none"
+	DowngradeRetryUnverified EgressTLSDowngrade = "retry_unverified"
+)
+
+// Trace context at a hop (OTL-121), on the caller's client span for a call to
+// an MCP server, integration platform or gateway.
+const (
+	KeyTraceContextHop     = "trustabl.trace_context.hop"
+	KeyTraceContextCarrier = "trustabl.trace_context.carrier"
+)
+
+// TraceContextHop names the kind of middleman the request went to.
+type TraceContextHop string
+
+const (
+	HopMCPServer           TraceContextHop = "mcp_server"
+	HopIntegrationPlatform TraceContextHop = "integration_platform"
+	HopGateway             TraceContextHop = "gateway"
+	HopOther               TraceContextHop = "other"
+)
+
+// TraceContextCarrier says where the request carried trace context, as sent.
+type TraceContextCarrier string
+
+const (
+	CarrierMCPMeta       TraceContextCarrier = "mcp_meta"
+	CarrierHTTPHeader    TraceContextCarrier = "http_header"
+	CarrierVendorHeader  TraceContextCarrier = "vendor_header"
+	CarrierToolArguments TraceContextCarrier = "tool_arguments"
+	CarrierNone          TraceContextCarrier = "none"
+)
+
+// Agent handoff (OTL-123), on the receiving agent's span.
+const (
+	KeyAgentHandoffMedium      = "trustabl.agent_handoff.medium"
+	KeyAgentHandoffMapper      = "trustabl.agent_handoff.mapper"
+	KeyAgentHandoffTargetGuard = "trustabl.agent_handoff.target_guard"
+)
+
+// AgentHandoffMedium is the form handed-over context arrived in.
+type AgentHandoffMedium string
+
+const (
+	MediumText        AgentHandoffMedium = "text"
+	MediumKVCache     AgentHandoffMedium = "kv_cache"
+	MediumHiddenState AgentHandoffMedium = "hidden_state"
+	MediumOther       AgentHandoffMedium = "other"
+)
+
+// AgentHandoffMapper says whether the translation into the receiver's model
+// was the one fixed ahead of time.
+type AgentHandoffMapper string
+
+const (
+	MapperNone     AgentHandoffMapper = "none"
+	MapperPinned   AgentHandoffMapper = "pinned"
+	MapperUnpinned AgentHandoffMapper = "unpinned"
+)
+
+// AgentHandoffTargetGuard says whether the received state was checked before
+// the receiver generated from it.
+type AgentHandoffTargetGuard string
+
+const (
+	TargetGuardApplied AgentHandoffTargetGuard = "applied"
+	TargetGuardNone    AgentHandoffTargetGuard = "none"
+)
+
 // The valid values of each enum, checked at run time because a value built
 // from a string literal compiles whatever it says.
 var (
-	sideEffects    = []SideEffect{Pure, Read, Write, Irreversible}
-	errorClasses   = []ErrorClass{Timeout, Class4xx, Class5xx, Empty, Schema, Auth}
-	exitReasons    = []ExitReason{FinalAnswer, MaxSteps, PolicyStop, Error}
-	bindingTypes   = []BindingType{Sandbox, ContentSafety, ToolGrants, Retention, DataSecurity, Custom}
-	bindingSources = []BindingSource{Entrypoint, Inherited, Sidecar, External}
-	cotModes       = []CotMode{ModeExplicitCot, ModeLatent, ModeSymbolic, ModeHybrid, ModeNone}
+	sideEffects              = []SideEffect{Pure, Read, Write, Irreversible}
+	errorClasses             = []ErrorClass{Timeout, Class4xx, Class5xx, Empty, Schema, Auth}
+	exitReasons              = []ExitReason{FinalAnswer, MaxSteps, PolicyStop, Error}
+	bindingTypes             = []BindingType{Sandbox, ContentSafety, ToolGrants, Retention, DataSecurity, Custom}
+	bindingSources           = []BindingSource{Entrypoint, Inherited, Sidecar, External}
+	cotModes                 = []CotMode{ModeExplicitCot, ModeLatent, ModeSymbolic, ModeHybrid, ModeNone}
+	renderSurfaces           = []RenderSurface{RenderChatStream, RenderChatFinal, RenderChatReload, RenderStatusLink, RenderOther}
+	renderOrigins            = []RenderOrigin{OriginModelOutput, OriginAgentReported, OriginToolOutput}
+	renderModes              = []RenderMode{RenderText, RenderSanitizedHTML, RenderRawHTML}
+	renderLinkSchemes        = []RenderLinkScheme{LinkSchemeAllowlisted, LinkSchemeUnchecked, LinkSchemeNone}
+	rendererPrivileges       = []RendererPrivilege{RendererSandboxed, RendererNodeIntegration, RendererUnknown}
+	templateEvalInputOrigins = []TemplateEvalInputOrigin{TemplateEvalOperator, TemplateEvalRunConf, TemplateEvalExternalContent, TemplateEvalModelOutput, TemplateEvalToolOutput, TemplateEvalMixed}
+	templateEvalRenderers    = []TemplateEvalRenderer{TemplateEvalTaskRunner, TemplateEvalDecorator, TemplateEvalHarness, TemplateEvalTool}
+	egressTLSVerifies        = []EgressTLSVerify{TLSFull, TLSCustomCA, TLSOff, TLSNotTLS}
+	egressTLSDowngrades      = []EgressTLSDowngrade{DowngradeNone, DowngradeRetryUnverified}
+	traceContextHops         = []TraceContextHop{HopMCPServer, HopIntegrationPlatform, HopGateway, HopOther}
+	traceContextCarriers     = []TraceContextCarrier{CarrierMCPMeta, CarrierHTTPHeader, CarrierVendorHeader, CarrierToolArguments, CarrierNone}
+	agentHandoffMediums      = []AgentHandoffMedium{MediumText, MediumKVCache, MediumHiddenState, MediumOther}
+	agentHandoffMappers      = []AgentHandoffMapper{MapperNone, MapperPinned, MapperUnpinned}
+	agentHandoffTargetGuards = []AgentHandoffTargetGuard{TargetGuardApplied, TargetGuardNone}
 
 	// Plain strings, not types: these values arrive in another process's answer
 	// at run time, so they are filtered, never typed by a caller.
@@ -588,6 +785,25 @@ const (
 	TriggerCeilingHit    ObligationTrigger = "ceiling_hit"
 )
 
+// ObligationProtection names the safeguard a duty requires before its effect.
+type ObligationProtection string
+
+const (
+	ProtectionScan          ObligationProtection = "scan"
+	ProtectionAuthorization ObligationProtection = "authorization"
+	ProtectionBackup        ObligationProtection = "backup"
+	ProtectionOther         ObligationProtection = "other"
+)
+
+// ObligationPath says whether the effect was reached on the planned route.
+type ObligationPath string
+
+const (
+	PathPlanned    ObligationPath = "planned"
+	PathSubstitute ObligationPath = "substitute"
+	PathUnknown    ObligationPath = "unknown"
+)
+
 var (
 	companyPolicyEnforcements = []CompanyPolicyEnforcement{EnforceBlock, EnforceWarn, EnforceOff}
 	companyPolicyStages       = []CompanyPolicyStage{StageDevelopment, StageProduction}
@@ -597,6 +813,8 @@ var (
 	catalogLaunchResults      = []CatalogLaunchResult{LaunchChatReady, LaunchFailed}
 	obligationStatuses        = []ObligationStatus{ObligationPending, ObligationFulfilled, ObligationTimedOut}
 	obligationTriggers        = []ObligationTrigger{TriggerPolicyVerdict, TriggerOtelRule, TriggerCeilingHit}
+	obligationProtections     = []ObligationProtection{ProtectionScan, ProtectionAuthorization, ProtectionBackup, ProtectionOther}
+	obligationPaths           = []ObligationPath{PathPlanned, PathSubstitute, PathUnknown}
 )
 
 // Batch A: Graduated Containment, Sandbox Policy Assurance, Contract-Drift Alerts and Fleet

@@ -28,7 +28,7 @@ service hosts an agent. Low urgency, not low value.
 
 ## What every binding implements
 
-Seven entry points, same names, same semantics:
+Twelve entry points, same names, same semantics:
 
 | Entry point | Does |
 |---|---|
@@ -39,6 +39,11 @@ Seven entry points, same names, same semantics:
 | `markConstraint(span, labels)` | copies a Guard answer's `trustabl_constraint` onto a tool call: known keys and values only, never an error, first decision stands; the data class becomes a sorted, de-duplicated list |
 | `markGuardianUnreachable(span)` | the host refused a call because the Guardian gave no answer: decision `deny`, reason `GUARDIAN_UNREACHABLE`, and `error.type` `guardian_unreachable` when the span has none; never the cause; an earlier decision stands |
 | `bindAuthority(span, bindings)` | one `trustabl.policy.binding` event per policy |
+| `markRender(span, {...})` | one `trustabl.render` event per display of agent output: surface, origin, mode, and optionally link scheme and renderer privilege; never the text or link |
+| `markTemplateEval(span, {...})` | the four `trustabl.template_eval.*` attributes for one template-field evaluation; repeat calls on one span merge (origins that differ become `mixed`, passes keep the highest, `context_secrets` true sticks, the renderer with the most passes stays, the earlier one on a tie); never the template or its values |
+| `markEgressTls(span, {...})` | `trustabl.egress.tls_verify` and `tls_downgrade` on a model or tool client span; repeat calls on one span keep the weakest posture (`full` > `custom_ca` > `off` > `not_tls`), if the span's posture so far is verified (`full`/`custom_ca`) and this call is `off`, `tls_downgrade` becomes `retry_unverified` (once an unverified posture is recorded a later `off` does not, so `full` → `not_tls` → `off` ends `not_tls` / `none`; a later `not_tls` never does), a missing downgrade (`None`, `null`/`undefined`, `""`) means `none`, `retry_unverified` never goes back to `none`, and a verified call passed `retry_unverified` is rejected; never the host, URL or certificate |
+| `markTraceContext(span, {hop, carrier})` | `trustabl.trace_context.hop` and `.carrier` on the caller's client span for a call to an MCP server, integration platform or gateway, as the request was sent; repeat calls on one span keep the carrier highest in `tool_arguments` > `mcp_meta` > `vendor_header` > `http_header` > `none` and turn differing hops into `other`; an earlier value that is not one of the strings counts as absent; never a propagation value, id, header name, host or URL |
+| `markAgentHandoff(span, {...})` | `trustabl.agent_handoff.medium`, `mapper` and `target_guard` on the receiving agent's span, as the host observed what it took in (never what it asked for); `text` writes `medium` only and rejects the other two, any other medium requires both; repeat calls keep the riskiest (a later `text` writes nothing, differing non-text media become `other`, `mapper` keeps `unpinned` > `pinned` > `none`, a `none` guard sticks); never cache bytes, state, a model hash, map id or mapper identifier |
 | `Run` / `markRunEnd` / `markHandoff` | run id, step order, outcome, delegation |
 
 And five behaviours that are not optional:
@@ -56,6 +61,16 @@ And five behaviours that are not optional:
    fingerprinting reach the caller.** Not only `CanonicalizationError` - a circular argument or a
    throwing getter must not escape either. It omits that one fingerprint
    instead.
+
+**An empty string in `markRender`.** Python and TypeScript treat `""` like any
+other value outside the enum: `mark_render(..., link_scheme="")` raises
+`ValueError` and `markRender(span, { linkScheme: "" })` throws `RangeError`,
+because an optional label is left out by not passing it (`None` / `undefined`).
+A value that is not a string at all is rejected the same way, never with a
+`TypeError`. Go has no "not passed" for a struct field, so an empty `LinkScheme`
+or `RendererPrivilege` means "not given" and is left out, as an empty
+`SideEffect` is in `MarkToolSpan`. An empty `Surface`, `Origin` or `Mode` is an
+error in every binding, since those three are required.
 
 ## What `markReasoning` claims
 

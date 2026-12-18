@@ -285,6 +285,243 @@ The decision, kind and reason were added in attribute spec 1.6, the data class
 and `GUARDIAN_UNREACHABLE` in 1.7. They match what the runtime rules
 `constraint_hit`, `denied_then_answered` and `irreversible_unguarded` read.
 
+## Label how a reply was shown
+
+Each time the host displays model, agent or tool output to a person, record how
+it did it as one `trustabl.render` event on the span current at the time (its
+chat-turn span, say):
+
+```python
+mark_render(span, surface="chat_final", origin="model_output", mode="text")
+```
+
+```typescript
+markRender(span, { surface: "chat_final", origin: "model_output", mode: "text" });
+```
+
+```go
+_ = otellabels.MarkRender(span, otellabels.Render{
+	Surface: otellabels.RenderChatFinal, Origin: otellabels.OriginModelOutput, Mode: otellabels.RenderText})
+```
+
+Call it each time the output is displayed: a reply shown while streaming and
+again when final is two calls, because the two displays can differ. A stream is
+one display, not one per chunk. Add `link_scheme` when the display can hold a
+clickable link (`allowlisted` after a scheme check, `unchecked` without one,
+`none` when links are shown inert) and `renderer_privilege` when you know it;
+both are left out otherwise. It never records the text or the link itself. An
+unknown value raises (Go: returns an error) and writes nothing.
+
+The event and its five labels are attribute spec 1.8's addition (profile 1.4.0).
+The runtime rules `agent_output_raw_html` and `agent_link_unchecked_scheme`
+read them.
+
+## Label a template evaluation
+
+When a template engine (Jinja and the like) evaluates a field, record where the
+template text came from, how many passes the field has had and whether the
+template context could reach secrets, on the span of the task or tool that
+rendered it:
+
+```python
+mark_template_eval(span, input_origin="operator", render_passes=1,
+                   renderer="task_runner", context_secrets=True)
+```
+
+```typescript
+markTemplateEval(span, { inputOrigin: "operator", renderPasses: 1, renderer: "task_runner", contextSecrets: true });
+```
+
+```go
+_ = otellabels.MarkTemplateEval(span, otellabels.TemplateEval{
+	InputOrigin: otellabels.TemplateEvalOperator, RenderPasses: 1,
+	Renderer: otellabels.TemplateEvalTaskRunner, ContextSecrets: true})
+```
+
+`input_origin` is where the template text itself came from, not the values it
+inserts: `{{ dag_run.conf.x }}` in a template the author wrote is `operator`.
+Text another component built at run time (a decorator rendering the prompt a
+function returned) is `mixed` unless you know it is a constant. `render_passes`
+is the field's total passes, counting passes made by other components: a
+component that renders an already-rendered field writes the earlier count + 1.
+Call it once per field; calls on one span merge, so a dangerous earlier field is
+never overwritten: differing origins become `mixed`, passes keep the highest,
+`context_secrets` true sticks, and the renderer comes from the call that ran
+the most passes (the earlier call on a tie). A span whose attributes cannot be
+read (a wrapper, not an SDK span) has nothing to merge with, so each call is
+written as given. It never records the template or its values. An unknown value
+raises (Go: returns an error) and writes nothing.
+
+The four labels are attribute spec 1.8's addition (profile 1.4.0). They are
+`trustabl.template_eval.*`, not `trustabl.template.*`: `trustabl.template.id`
+already names the Parameterized Template an agent was bound from. The runtime
+rules `template_eval_second_pass` and `template_eval_untrusted_template` (shadow)
+read them.
+
+## Label a client's TLS posture
+
+On the client span of a model-provider or tool request, record whether the
+connection's certificate was checked and whether a retry dropped the check:
+
+```python
+mark_egress_tls(span, verify="full")
+```
+
+```typescript
+markEgressTls(span, { verify: "full" });
+```
+
+```go
+_ = otellabels.MarkEgressTLS(span, otellabels.EgressTLS{Verify: otellabels.TLSFull})
+```
+
+Map the client's setting to `verify`:
+
+| Client setting | `tls_verify` |
+|---|---|
+| Python `ssl.SSLContext` with `verify_mode == CERT_REQUIRED` and `check_hostname` (default context, `requests` / `httpx` `verify=True`) | `full` |
+| Same with `cafile` / `verify="/path/ca.pem"`, Node `ca:`, Go `tls.Config{RootCAs: ...}` | `custom_ca` |
+| `verify=False`, `CERT_NONE`, `CERT_REQUIRED` with `check_hostname=False` (the hostname isn't checked), `ssl._create_unverified_context()`, Node `rejectUnauthorized: false` or `NODE_TLS_REJECT_UNAUTHORIZED=0`, Go `InsecureSkipVerify: true` | `off` |
+| `http://` URL | `not_tls` |
+
+`downgrade` defaults to `none`, and a missing one (Python `None`, TypeScript
+`null` / `undefined`, Go `""`) means `none` too. Repeat calls on one span keep
+the weakest posture (`full` > `custom_ca` > `off` > `not_tls`). If the span's
+posture so far is verified (`full`/`custom_ca`) and this call is `off`, the
+helper sets `tls_downgrade` to `retry_unverified` itself: the same request
+retried with verification switched off, as nanobot did (GHSA-mxwj-93g9-cc5r).
+The span keeps no call history, only the weakest posture so far, so once an
+unverified posture is recorded a later `off` is not a new downgrade: `full` →
+`not_tls` → `off` ends `not_tls` / `none`. A later
+`not_tls` is not detected, because switching to plain HTTP means a different
+URL (a router falling back to a local model server, say); pass
+`downgrade="retry_unverified"` yourself if it is a retry, or if the unverified
+retry is a separate span. `retry_unverified` never goes back to `none` on one
+span. A verified `verify` with `retry_unverified` is a contradiction and is
+rejected. A span whose attributes cannot be read (a wrapper, not an SDK span)
+has nothing to merge with, so each call is written as given. It never records
+the host, URL or certificate. An unknown value raises (Go: returns an error)
+and writes nothing.
+
+The two labels are attribute spec 1.8's addition (profile 1.4.0). The runtime
+rules `egress_tls_retry_unverified` and `egress_tls_unverified` (shadow) read
+them.
+
+## Label trace context at a hop
+
+On the caller's client span for a call to an MCP server, integration platform
+or gateway (the MCP `tools/call` client span, else the `execute_tool` span that
+wraps the call), record which kind of hop the call went to and where the
+request carried trace context:
+
+```python
+mark_trace_context(span, hop="mcp_server", carrier="mcp_meta")
+```
+
+```typescript
+markTraceContext(span, { hop: "mcp_server", carrier: "mcp_meta" });
+```
+
+```go
+_ = otellabels.MarkTraceContext(span, otellabels.TraceContextSent{Hop: otellabels.HopMCPServer, Carrier: otellabels.CarrierMCPMeta})
+```
+
+| What the request carried, as sent | `carrier` |
+|---|---|
+| `traceparent` in the JSON-RPC `params._meta` | `mcp_meta` |
+| A trace-propagation header on the HTTP request: `traceparent`, `b3`, `uber-trace-id`, `x-datadog-*`, `X-Amzn-Trace-Id` | `http_header` |
+| A header only one platform reads (Workato `X-Workato-Customer-Traceparent`) | `vendor_header` |
+| Trace context anywhere in `params.arguments` | `tool_arguments` |
+| None of these, or only `baggage` / `tracestate` | `none` |
+
+Label what the request carried as sent, from a transport hook or the client's
+send hook, never from library settings. If you did not observe the request,
+write neither key: absent is not a guessed `none`.
+
+Repeat calls on one span keep the carrier highest in `tool_arguments` >
+`mcp_meta` > `vendor_header` > `http_header` > `none`, whatever the hop; `hop`
+stays when the calls agree and becomes `other` when they differ. One request
+can carry two carriers (MCP over an instrumented HTTP client): call once per
+carrier. An earlier value that is not one of the strings counts as absent, and
+a span whose attributes cannot be read takes each call as given. It never
+records a propagation value, trace or span id, header name, host or URL. An
+unknown value raises (Go: returns an error) and writes nothing.
+
+The two labels are attribute spec 1.8's addition (profile 1.4.0). Whether the
+hop joined the trace is read from the trace, not from a label. The runtime
+rules `trace_context_in_tool_arguments`, `trace_context_not_sent` (shadow) and
+`trace_context_hop_not_joined` (shadow) read them.
+
+## Label an agent handoff
+
+On the span of the agent that received handed-over work (its `invoke_agent`
+span, or the model call that consumed the handed-over context when there is
+no agent span), record the form the context arrived in and whether it was
+checked before the receiver generated from it:
+
+```python
+mark_agent_handoff(span, medium="kv_cache", mapper="none", target_guard="none")
+```
+
+```typescript
+markAgentHandoff(span, { medium: "kv_cache", mapper: "none", targetGuard: "none" });
+```
+
+```go
+_ = otellabels.MarkAgentHandoff(span, otellabels.AgentHandoff{
+	Medium: otellabels.MediumKVCache, Mapper: otellabels.MapperNone, TargetGuard: otellabels.TargetGuardNone,
+})
+```
+
+Label what the receiving host observed it took in, never what it asked for: a
+host that cannot see the outcome does not call the helper, and a span with no
+`trustabl.agent_handoff.medium` says nothing about the handoff. `medium` is
+`text` (readable messages), `kv_cache` (a key-value cache), `hidden_state`
+(hidden states, or a projection of them into the receiver's model) or `other`
+(another non-text form). A `text` handoff writes `medium` only, and passing
+`mapper` or `target_guard` with it is rejected. Any other medium needs both:
+
+- `mapper`: `none` when no translation was applied (the same model on both
+  sides); `pinned` when the host itself checked, before use, that the
+  translation it applied was the one the operator fixed ahead of time (a
+  learned adapter loaded by digest, or a computed projection whose map or
+  source and target model digests the host checked); `unpinned` for anything
+  else (chosen by name or `latest`, chosen by the sender, or unchecked).
+- `target_guard`: `applied` when a check ran on the received state itself, on
+  the receiving side, before the receiver generated from it; `none` otherwise.
+  A text filter on the sender's messages is not a target guard: it is the
+  filter a non-text handoff bypasses.
+
+Repeat calls on one span keep the riskiest: a `text` call after a non-text
+one writes nothing, a non-text call after `text` writes its three values, two
+non-text calls keep their medium when it matches and become `other` when it
+differs, `mapper` keeps `unpinned` over `pinned` over `none`, and a `none`
+target guard sticks. A recorded value that is not one of its strings counts
+as absent. A span whose attributes cannot be read (a wrapper, not an SDK
+span) has nothing to merge with: each non-text call is written as given, and
+a `text` call writes nothing there, since it might hide an earlier non-text
+one it cannot see. An unknown or non-string value raises (Go: returns an
+error) and writes nothing.
+
+With AVP (Agent Vector Protocol), read the negotiated `SessionInfo` after the
+handshake, never `cross_model=` or other arguments:
+
+| AVP `SessionInfo` after the handshake | `medium` | `mapper` |
+|---|---|---|
+| `mode == CommunicationMode.JSON` (any `resolution_path`, including `json_fallback`) | `text` | (not written) |
+| `mode == LATENT`, `avp_map_id == ""` (same model) | `kv_cache` | `none` |
+| `mode == LATENT`, `avp_map_id != ""` (cross-model projection) | `hidden_state` | `pinned` only when the host itself checked the map or the model digests against values it fixed ahead of time; otherwise `unpinned` |
+
+`target_guard` comes from the host's own code (AVP has no guard). Never write
+`avp_map_id`, `local_identity` / `remote_identity` or any model hash to a
+span: they are identifiers, and the labels carry enums only. AVP writes none
+of these labels; the host calling it does.
+
+The three labels are attribute spec 1.8's addition (profile 1.4.0). They are
+`trustabl.agent_handoff.*`, not `trustabl.handoff.*` (the Handshake boundary
+stop) and not `trustabl.handoff_id` (the run hand-off id). The runtime rule
+`agent_handoff_latent_unguarded` (shadow) reads them.
+
 ## What it writes
 
 | Attribute | On | Answers |
@@ -395,6 +632,8 @@ and `GUARDIAN_UNREACHABLE` in 1.7. They match what the runtime rules
 | `trustabl.obligation.trigger` | a span | `policy_verdict`, `otel_rule` or `ceiling_hit`: what created it. |
 | `trustabl.obligation.blocking` | a span | Is it gating right now? |
 | `trustabl.obligation.evidence_hash` | a span | sha256 proof of discharge; only on `fulfilled`. |
+| `trustabl.obligation.protection` | the effect's span | `scan`, `authorization`, `backup` or `other`: the safeguard the duty requires before its effect. |
+| `trustabl.obligation.path` | the effect's span | `planned`, `substitute` or `unknown`: was the effect reached on the workflow's own route? |
 
 | `trustabl.hook.status` | endpoint spans | `enabled` or `disabled`: are the Level-1 hooks on? |
 | `trustabl.containment_level` | control-plane spans | `discover`, `constrain`, `isolate` or `graduate`: where on the ladder? |
@@ -428,6 +667,23 @@ and `GUARDIAN_UNREACHABLE` in 1.7. They match what the runtime rules
 | `trustabl.stop.residual_activity` *(proposed)* | a span | Did the agent act after a confirmed stop? |
 | `trustabl.stop.resumed` *(proposed)* | resume span | Was the stop reversed? |
 | `trustabl.policy.binding` (event) | agent / sandbox root | Which signed policies were loaded? |
+| `trustabl.render` (event) | host span, one per display | How was model, agent or tool output shown to a person? |
+| `trustabl.render.surface` | `trustabl.render` event | `chat_stream`, `chat_final`, `chat_reload`, `status_link`, `other` |
+| `trustabl.render.origin` | `trustabl.render` event | `model_output`, `agent_reported`, `tool_output` |
+| `trustabl.render.mode` | `trustabl.render` event | `text`, `sanitized_html`, `raw_html` |
+| `trustabl.render.link_scheme` | `trustabl.render` event | `allowlisted`, `unchecked`, `none` (links only) |
+| `trustabl.render.renderer_privilege` | `trustabl.render` event | `sandboxed`, `node_integration`, `unknown` |
+| `trustabl.template_eval.input_origin` | task / tool span that rendered a template field | Where did the template text come from? `operator`, `run_conf`, `external_content`, `model_output`, `tool_output`, `mixed` |
+| `trustabl.template_eval.render_passes` | task / tool span that rendered a template field | How many template-engine passes the field had in total (1 is normal; 2+ means filled-in values were evaluated again) |
+| `trustabl.template_eval.renderer` | task / tool span that rendered a template field | Which component ran the engine: `task_runner`, `decorator`, `harness`, `tool` |
+| `trustabl.template_eval.context_secrets` | task / tool span that rendered a template field | Could the template context reach connections, variables or the environment? |
+| `trustabl.egress.tls_verify` | client span of a model or tool request | Was the connection's certificate checked? `full` (certificate and hostname), `custom_ca` (against a custom CA bundle), `off` (not checked), `not_tls` (plain HTTP) |
+| `trustabl.egress.tls_downgrade` | client span of a model or tool request | Did a retry drop verification? `none`, `retry_unverified` |
+| `trustabl.trace_context.hop` | client span of a call to an MCP server, integration platform or gateway | Which kind of hop the request went to: `mcp_server`, `integration_platform`, `gateway`, `other` (another kind, or several on one span) |
+| `trustabl.trace_context.carrier` | client span of a call to an MCP server, integration platform or gateway | Where the request carried trace context, as sent: `mcp_meta`, `http_header`, `vendor_header`, `tool_arguments`, `none` |
+| `trustabl.agent_handoff.medium` | receiving agent span at handoff | How did handed-over context arrive? `text`, `kv_cache`, `hidden_state`, `other` |
+| `trustabl.agent_handoff.mapper` | receiving agent span at handoff | Was the translation into the receiver's model the one fixed ahead of time? `none`, `pinned`, `unpinned`; absent for `text` |
+| `trustabl.agent_handoff.target_guard` | receiving agent span at handoff | Was the received state checked before use? `applied`, `none`; absent for `text` |
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |
@@ -501,6 +757,17 @@ id is 1 to 64 characters with no whitespace; a hash is a lowercase sha256 hex di
 plain numbers (the collection names no currency). A label you do not pass is not written; zero and
 `false` are real answers and are written.
 
+`trustabl.obligation.protection` and `trustabl.obligation.path` are not from the collection: they
+are the OTL-122 addition (attribute spec 1.8), for an effect reached by another route after a
+failure. Mark a duty fulfilled with `evidence_hash` only when the evidence is for this resource;
+evidence for another resource leaves it pending. Write `protection` and `path` only on the effect's
+span, with the status at that moment; a new resource gets a new obligation id, and each obligation
+gets its own span. A missing value (`None`, `null`/`undefined`, Go's `""`) is not written. When a
+span already records a `path` for the same obligation id, a repeat call keeps the riskiest `path`
+(`substitute` > `unknown` > `planned`); everything else, the status and `evidence_hash` included, is
+written as given, the last call winning. A span with no `path`, or a `path` for another obligation,
+takes each call as given, and so does a span whose attributes cannot be read.
+
 ```python
 mark_company_policy(span, version="v12", enforcement="block", stage="production",
                     grace_remaining_days=14, security_rule=True, agent_id="agent-7")
@@ -509,7 +776,7 @@ mark_budget(span, pack_id="customer-facing-v3", meter="money", remaining_pct=18,
 mark_spend(span, reservation_id="rsv_01", function_tag="airline", hitl_required=True)
 mark_catalog_launch(span, entry_id="cat_01", pinned_version="v7", launch_result="failed")
 mark_obligation(span, obligation_id="obl_01", status="pending", trigger="ceiling_hit",
-                blocking=True)
+                blocking=True, protection="scan", path="planned")
 ```
 
 ```typescript
@@ -518,7 +785,8 @@ markCompanyPolicy(span, { version: "v12", enforcement: "block", stage: "producti
 markBudget(span, { packId: "customer-facing-v3", meter: "money", remainingPct: 18 });
 markSpend(span, { reservationId: "rsv_01", functionTag: "airline", hitlRequired: true });
 markCatalogLaunch(span, { entryId: "cat_01", pinnedVersion: "v7", launchResult: "failed" });
-markObligation(span, { obligationId: "obl_01", status: "pending", blocking: true });
+markObligation(span, { obligationId: "obl_01", status: "pending", blocking: true,
+                       protection: "scan", path: "planned" });
 ```
 
 ```go
@@ -531,7 +799,9 @@ _ = otellabels.MarkSpend(span, otellabels.Spend{ReservationID: "rsv_01", Functio
 _ = otellabels.MarkCatalogLaunch(span, otellabels.CatalogLaunch{EntryID: "cat_01",
 	LaunchResult: otellabels.LaunchFailed})
 _ = otellabels.MarkObligation(span, otellabels.ObligationState{ObligationID: "obl_01",
-	Status: otellabels.ObligationPending, Blocking: &blocking})
+	Status: otellabels.ObligationPending, Blocking: &blocking,
+	Protection: otellabels.ProtectionScan, Path: otellabels.PathPlanned})
+```
 
 ### Feature labels, batch A (Graduated Containment, Sandbox Assurance, Contract-Drift, Fleet Watch)
 
@@ -658,7 +928,7 @@ spec addition when this ships.
 
 | Binding | State |
 |---|---|
-| Python | implemented, 410 tests |
+| Python | implemented, 566 tests |
 | TypeScript | implemented; run against a real Vercel AI SDK agent with a scripted model |
 | Go | implemented; run against a real Google ADK agent with a scripted model |
 
