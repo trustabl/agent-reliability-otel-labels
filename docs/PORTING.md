@@ -28,7 +28,7 @@ service hosts an agent. Low urgency, not low value.
 
 ## What every binding implements
 
-Seven entry points, same names, same semantics:
+Eight entry points, same names, same semantics:
 
 | Entry point | Does |
 |---|---|
@@ -38,6 +38,7 @@ Seven entry points, same names, same semantics:
 | `markReasoning(span, {...})` | the reasoning attributes |
 | `markConstraint(span, labels)` | copies a Guard answer's `trustabl_constraint` onto a tool call: known keys and values only, never an error, first decision stands; the data class becomes a sorted, de-duplicated list |
 | `bindAuthority(span, bindings)` | one `trustabl.policy.binding` event per policy |
+| `markRender(span, {...})` | one `trustabl.render` event per display of agent output: surface, origin, mode, and optionally link scheme and renderer privilege; never the text or link |
 | `Run` / `markRunEnd` / `markHandoff` | run id, step order, outcome, delegation |
 
 And five behaviours that are not optional:
@@ -55,6 +56,16 @@ And five behaviours that are not optional:
    fingerprinting reach the caller.** Not only `CanonicalizationError` - a circular argument or a
    throwing getter must not escape either. It omits that one fingerprint
    instead.
+
+**An empty string in `markRender`.** Python and TypeScript treat `""` like any
+other value outside the enum: `mark_render(..., link_scheme="")` raises
+`ValueError` and `markRender(span, { linkScheme: "" })` throws `RangeError`,
+because an optional label is left out by not passing it (`None` / `undefined`).
+A value that is not a string at all is rejected the same way, never with a
+`TypeError`. Go has no "not passed" for a struct field, so an empty `LinkScheme`
+or `RendererPrivilege` means "not given" and is left out, as an empty
+`SideEffect` is in `MarkToolSpan`. An empty `Surface`, `Origin` or `Mode` is an
+error in every binding, since those three are required.
 
 ## What `markReasoning` claims
 

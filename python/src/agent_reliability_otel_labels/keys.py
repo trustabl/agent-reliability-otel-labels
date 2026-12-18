@@ -207,6 +207,16 @@ BINDING_VERSION = "trustabl.policy.binding.version"
 BINDING_REQUIRED = "trustabl.policy.binding.required"
 BINDING_SOURCE = "trustabl.policy.binding.source"
 
+#: Render (OTL-124): one event per time the host shows model, agent or tool
+#: output to a person. A reply shown while streaming and again when final is two
+#: events, because the two displays can differ.
+RENDER_EVENT = "trustabl.render"
+RENDER_SURFACE = "trustabl.render.surface"
+RENDER_ORIGIN = "trustabl.render.origin"
+RENDER_MODE = "trustabl.render.mode"
+RENDER_LINK_SCHEME = "trustabl.render.link_scheme"
+RENDER_RENDERER_PRIVILEGE = "trustabl.render.renderer_privilege"
+
 #: "pure", not "none": an omitted key already means "unknown", and
 #: trustabl.bind.method=none means something else again.
 SIDE_EFFECTS = frozenset({"pure", "read", "write", "irreversible"})
@@ -221,6 +231,11 @@ CONSTRAINT_DECISIONS = frozenset({"allow", "deny", "approve"})
 CONSTRAINT_KINDS = frozenset({"tool_class", "sandbox"})
 CONSTRAINT_REASON_CODES = frozenset({"GRANT_MISSING", "CEILING", REASON_GUARDIAN_UNREACHABLE})
 CONSTRAINT_DATA_CLASSES = frozenset({"pii", "phi", "payment_card", "credentials", "confidential", "financial"})
+RENDER_SURFACES = frozenset({"chat_stream", "chat_final", "chat_reload", "status_link", "other"})
+RENDER_ORIGINS = frozenset({"model_output", "agent_reported", "tool_output"})
+RENDER_MODES = frozenset({"text", "sanitized_html", "raw_html"})
+RENDER_LINK_SCHEMES = frozenset({"allowlisted", "unchecked", "none"})
+RENDER_RENDERER_PRIVILEGES = frozenset({"sandboxed", "node_integration", "unknown"})
 
 # Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound
 # Estate (2.10), Collaboration Contracts (2.18) and Intent Extractors (2.19) of

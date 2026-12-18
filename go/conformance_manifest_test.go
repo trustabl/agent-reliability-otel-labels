@@ -82,7 +82,10 @@ func TestPythonDefinesNoAttributeTheManifestDoesNotName(t *testing.T) {
 	// Inventing a key in one binding is how the ports diverge. A new key is a
 	// spec revision first, then a manifest entry, then code.
 	m := loadManifest(t)
-	declared := append(append(slices.Clone(m.Attributes), m.EventAttributes...), m.Events["policy_binding"])
+	declared := append(slices.Clone(m.Attributes), m.EventAttributes...)
+	for _, name := range m.Events {
+		declared = append(declared, name)
+	}
 	for _, s := range definedStrings(t) {
 		if strings.HasPrefix(s, "trustabl.") && !slices.Contains(declared, s) {
 			t.Errorf("Go defines %s, absent from the manifest", s)
@@ -102,16 +105,21 @@ func sortedStrings[T ~string](values []T) []string {
 func TestEnumsMatchTheManifest(t *testing.T) {
 	enums := loadManifest(t).Enums
 	for name, got := range map[string][]string{
-		"side_effect":            sortedStrings(sideEffects),
-		"error_class":            sortedStrings(errorClasses),
-		"exit_reason":            sortedStrings(exitReasons),
-		"binding_type":           sortedStrings(bindingTypes),
-		"binding_source":         sortedStrings(bindingSources),
-		"cot_mode":               sortedStrings(cotModes),
-		"constraint_decision":    sortedStrings(constraintDecisions),
-		"constraint_kind":        sortedStrings(constraintKinds),
-		"constraint_reason_code": sortedStrings(constraintReasonCodes),
-		"constraint_data_class":  sortedStrings(constraintDataClasses),
+		"side_effect":               sortedStrings(sideEffects),
+		"error_class":               sortedStrings(errorClasses),
+		"exit_reason":               sortedStrings(exitReasons),
+		"binding_type":              sortedStrings(bindingTypes),
+		"binding_source":            sortedStrings(bindingSources),
+		"cot_mode":                  sortedStrings(cotModes),
+		"constraint_decision":       sortedStrings(constraintDecisions),
+		"constraint_kind":           sortedStrings(constraintKinds),
+		"constraint_reason_code":    sortedStrings(constraintReasonCodes),
+		"constraint_data_class":     sortedStrings(constraintDataClasses),
+		"render_surface":            sortedStrings(renderSurfaces),
+		"render_origin":             sortedStrings(renderOrigins),
+		"render_mode":               sortedStrings(renderModes),
+		"render_link_scheme":        sortedStrings(renderLinkSchemes),
+		"render_renderer_privilege": sortedStrings(rendererPrivileges),
 	} {
 		want := slices.Sorted(slices.Values(enums[name]))
 		if !slices.Equal(got, want) {
@@ -126,8 +134,20 @@ func TestTheTokenKeyWeMayFillIsTheOneTheManifestNames(t *testing.T) {
 	}
 }
 
-func TestTheProfileIsAt13(t *testing.T) {
-	if v := loadManifest(t).ProfileVersion; v != "1.3.0" {
-		t.Errorf("profile_version = %q, want 1.3.0", v)
+func TestTheProfileIsAt14(t *testing.T) {
+	if v := loadManifest(t).ProfileVersion; v != "1.4.0" {
+		t.Errorf("profile_version = %q, want 1.4.0", v)
+	}
+}
+
+func TestTheRenderEventIsNamedInTheManifest(t *testing.T) {
+	m := loadManifest(t)
+	if m.Events["render"] != EventRender {
+		t.Errorf("events.render = %q, want %q", m.Events["render"], EventRender)
+	}
+	for _, k := range []string{KeyRenderSurface, KeyRenderOrigin, KeyRenderMode, KeyRenderLinkScheme, KeyRenderRendererPrivilege} {
+		if !slices.Contains(m.EventAttributes, k) {
+			t.Errorf("%s missing from event_attributes", k)
+		}
 	}
 }

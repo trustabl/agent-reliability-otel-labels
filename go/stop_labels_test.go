@@ -172,19 +172,6 @@ func TestEveryPepStatusAndScopeIsAccepted(t *testing.T) {
 	}
 }
 
-func TestNoOpOnANonRecordingSpanEvenWithBadInput(t *testing.T) {
-	for _, span := range []trace.Span{nil, noop.Span{}} {
-		if err := MarkStopCommand(span, StopCommand{CommandID: "", Scope: "nope"}); err != nil {
-			t.Error(err)
-		}
-		if err := MarkStopPEP(span, StopPepResult{PEP: "nope", Status: "nope", DurationS: floatPtr(-1)}); err != nil {
-			t.Error(err)
-		}
-		_ = MarkStopResidual(span, "", "")
-		_ = MarkStopResumed(span, "", "")
-	}
-}
-
 func TestIdsAndEnumsOnlyNoContentAndBounded(t *testing.T) {
 	tracer, exporter := tracing(t)
 	withSpan(tracer, "stop_pep", func(span trace.Span) {

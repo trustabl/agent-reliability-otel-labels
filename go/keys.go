@@ -157,6 +157,17 @@ const (
 	KeyBindingSource   = "trustabl.policy.binding.source"
 )
 
+// Render (OTL-124): one event per time the host shows model, agent or tool
+// output to a person.
+const (
+	EventRender                = "trustabl.render"
+	KeyRenderSurface           = "trustabl.render.surface"
+	KeyRenderOrigin            = "trustabl.render.origin"
+	KeyRenderMode              = "trustabl.render.mode"
+	KeyRenderLinkScheme        = "trustabl.render.link_scheme"
+	KeyRenderRendererPrivilege = "trustabl.render.renderer_privilege"
+)
+
 // SideEffect classifies what a tool does to the world. "pure", not "none": an
 // omitted key already means "unknown", and trustabl.bind.method=none means
 // something else again.
@@ -224,15 +235,67 @@ const (
 	ModeNone        CotMode = "none"
 )
 
+// RenderSurface names the display path a reply took.
+type RenderSurface string
+
+const (
+	RenderChatStream RenderSurface = "chat_stream"
+	RenderChatFinal  RenderSurface = "chat_final"
+	RenderChatReload RenderSurface = "chat_reload"
+	RenderStatusLink RenderSurface = "status_link"
+	RenderOther      RenderSurface = "other"
+)
+
+// RenderOrigin names who produced the displayed content.
+type RenderOrigin string
+
+const (
+	OriginModelOutput   RenderOrigin = "model_output"
+	OriginAgentReported RenderOrigin = "agent_reported"
+	OriginToolOutput    RenderOrigin = "tool_output"
+)
+
+// RenderMode names how the content was inserted.
+type RenderMode string
+
+const (
+	RenderText          RenderMode = "text"
+	RenderSanitizedHTML RenderMode = "sanitized_html"
+	RenderRawHTML       RenderMode = "raw_html"
+)
+
+// RenderLinkScheme says whether a displayed link's scheme was checked.
+type RenderLinkScheme string
+
+const (
+	LinkSchemeAllowlisted RenderLinkScheme = "allowlisted"
+	LinkSchemeUnchecked   RenderLinkScheme = "unchecked"
+	LinkSchemeNone        RenderLinkScheme = "none"
+)
+
+// RendererPrivilege says how privileged the code that rendered it was.
+type RendererPrivilege string
+
+const (
+	RendererSandboxed       RendererPrivilege = "sandboxed"
+	RendererNodeIntegration RendererPrivilege = "node_integration"
+	RendererUnknown         RendererPrivilege = "unknown"
+)
+
 // The valid values of each enum, checked at run time because a value built
 // from a string literal compiles whatever it says.
 var (
-	sideEffects    = []SideEffect{Pure, Read, Write, Irreversible}
-	errorClasses   = []ErrorClass{Timeout, Class4xx, Class5xx, Empty, Schema, Auth}
-	exitReasons    = []ExitReason{FinalAnswer, MaxSteps, PolicyStop, Error}
-	bindingTypes   = []BindingType{Sandbox, ContentSafety, ToolGrants, Retention, DataSecurity, Custom}
-	bindingSources = []BindingSource{Entrypoint, Inherited, Sidecar, External}
-	cotModes       = []CotMode{ModeExplicitCot, ModeLatent, ModeSymbolic, ModeHybrid, ModeNone}
+	sideEffects        = []SideEffect{Pure, Read, Write, Irreversible}
+	errorClasses       = []ErrorClass{Timeout, Class4xx, Class5xx, Empty, Schema, Auth}
+	exitReasons        = []ExitReason{FinalAnswer, MaxSteps, PolicyStop, Error}
+	bindingTypes       = []BindingType{Sandbox, ContentSafety, ToolGrants, Retention, DataSecurity, Custom}
+	bindingSources     = []BindingSource{Entrypoint, Inherited, Sidecar, External}
+	cotModes           = []CotMode{ModeExplicitCot, ModeLatent, ModeSymbolic, ModeHybrid, ModeNone}
+	renderSurfaces     = []RenderSurface{RenderChatStream, RenderChatFinal, RenderChatReload, RenderStatusLink, RenderOther}
+	renderOrigins      = []RenderOrigin{OriginModelOutput, OriginAgentReported, OriginToolOutput}
+	renderModes        = []RenderMode{RenderText, RenderSanitizedHTML, RenderRawHTML}
+	renderLinkSchemes  = []RenderLinkScheme{LinkSchemeAllowlisted, LinkSchemeUnchecked, LinkSchemeNone}
+	rendererPrivileges = []RendererPrivilege{RendererSandboxed, RendererNodeIntegration, RendererUnknown}
 
 	// Plain strings, not types: these values arrive in another process's answer
 	// at run time, so they are filtered, never typed by a caller.

@@ -1,12 +1,15 @@
 package otellabels
 
 // One Go test for the Python test of this name in test_tool_span.py,
-// test_run.py, test_authority.py and test_constraint.py: Go test names are package-wide, so each
+// test_run.py, test_authority.py, test_constraint.py and test_render.py: Go test names are package-wide, so each
 // Python module is a subtest.
 
 import (
 	"strings"
 	"testing"
+
+	"go.opentelemetry.io/otel/trace"
+	"go.opentelemetry.io/otel/trace/noop"
 )
 
 func TestNoActiveSpanIsASilentNoOp(t *testing.T) {
@@ -35,5 +38,45 @@ func TestNoActiveSpanIsASilentNoOp(t *testing.T) {
 	})
 	t.Run("constraint", func(t *testing.T) {
 		MarkConstraint(nil, map[string]any{KeyConstraintDecision: "deny"})
+	})
+	t.Run("render", func(t *testing.T) {
+		if err := MarkRender(nil, Render{Surface: RenderChatFinal, Origin: OriginModelOutput, Mode: RenderRawHTML}); err != nil {
+			t.Error(err)
+		}
+	})
+}
+
+// spySpan is a non-recording span that remembers any event written to it.
+type spySpan struct {
+	noop.Span
+	events []string
+}
+
+func (s *spySpan) AddEvent(name string, _ ...trace.EventOption) { s.events = append(s.events, name) }
+
+// One Go test for the Python test of this name in test_stop_labels.py and
+// test_render.py; each Python module is a subtest.
+func TestNoOpOnANonRecordingSpanEvenWithBadInput(t *testing.T) {
+	t.Run("stop_labels", func(t *testing.T) {
+		for _, span := range []trace.Span{nil, noop.Span{}} {
+			if err := MarkStopCommand(span, StopCommand{CommandID: "", Scope: "nope"}); err != nil {
+				t.Error(err)
+			}
+			if err := MarkStopPEP(span, StopPepResult{PEP: "nope", Status: "nope", DurationS: floatPtr(-1)}); err != nil {
+				t.Error(err)
+			}
+			_ = MarkStopResidual(span, "", "")
+			_ = MarkStopResumed(span, "", "")
+		}
+	})
+	t.Run("render", func(t *testing.T) {
+		span := &spySpan{}
+		bad := Render{Surface: "sidebar", Origin: "operator", Mode: "html", LinkScheme: "javascript", RendererPrivilege: "root"}
+		if err := MarkRender(span, bad); err != nil {
+			t.Error(err)
+		}
+		if len(span.events) != 0 {
+			t.Errorf("events written: %v", span.events)
+		}
 	})
 }
