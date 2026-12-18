@@ -44,6 +44,10 @@ and the newest allowed (0.27.0).
 | `chat_spans=` | `"auto"` (default), `"always"`, `"never"`. `auto` creates `chat` spans from `RunHooks.on_llm_start/end` unless OpenLLMetry or openlit supplies them. |
 | `strict=` | turn first-run warnings into errors. |
 
+**Notes**
+
+- Declaring a tool as irreversible makes the `irreversible_unguarded` rule fire for its calls until an enforcement point (for example the Guard) writes `trustabl.constraint.kind`. That's expected: the instrumentor doesn't write `trustabl.constraint.*` keys.
+
 ## What it creates and what it labels
 
 * **Run span** `invoke_agent <starting agent>`: always ours. It alone carries `run_id` and
