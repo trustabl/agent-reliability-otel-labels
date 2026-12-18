@@ -100,6 +100,24 @@ earlier one on a tie). It never records the template or its values:
 markTemplateEval(span, { inputOrigin: "operator", renderPasses: 1, renderer: "task_runner", contextSecrets: true });
 ```
 
+On the client span of a model or tool request, call `markEgressTls` with the
+connection's TLS posture: `full` (certificate and hostname checked), `custom_ca`
+(checked against a custom CA bundle, such as Node's `ca:`), `off`
+(`rejectUnauthorized: false`, `NODE_TLS_REJECT_UNAUTHORIZED=0`) or `not_tls`
+(an `http://` URL). Calls on one span keep the weakest posture, and if the
+span's posture so far is verified (`full`/`custom_ca`) and this call is `off`,
+`tls_downgrade` becomes `retry_unverified` without being told; once an
+unverified posture is recorded a later `off` is not a new downgrade, and a
+later `not_tls` is a different URL and is not detected. Pass
+`downgrade: "retry_unverified"` when the unverified retry is a separate span;
+a `null` or `undefined` downgrade means `none`. It never records the host, URL
+or certificate:
+
+```typescript
+markEgressTls(span, { verify: "full" });
+markEgressTls(span, { verify: "off" }); // same span: tls_verify=off, tls_downgrade=retry_unverified
+```
+
 ### Identity, Admitter, Bound Estate, Collaboration, Intent (batch D)
 
 Labels for five control-plane features, emitted by the control plane or a PEP on spans it already
@@ -251,6 +269,8 @@ markIntent(span, { ruleId: "r-017", ruleSource: "observed", taskProfile: "repo-w
 | `trustabl.template_eval.render_passes` | task / tool span that rendered a template field | How many template-engine passes the field had in total (1 is normal; 2+ means filled-in values were evaluated again) |
 | `trustabl.template_eval.renderer` | task / tool span that rendered a template field | Which component ran the engine: `task_runner`, `decorator`, `harness`, `tool` |
 | `trustabl.template_eval.context_secrets` | task / tool span that rendered a template field | Could the template context reach connections, variables or the environment? |
+| `trustabl.egress.tls_verify` | client span of a model or tool request | Was the connection's certificate checked? `full` (certificate and hostname), `custom_ca` (against a custom CA bundle), `off` (not checked), `not_tls` (plain HTTP) |
+| `trustabl.egress.tls_downgrade` | client span of a model or tool request | Did a retry drop verification? `none`, `retry_unverified` |
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |

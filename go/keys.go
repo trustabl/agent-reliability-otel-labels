@@ -313,6 +313,30 @@ const (
 	TemplateEvalTool       TemplateEvalRenderer = "tool"
 )
 
+// Egress TLS posture (OTL-126), on the client span of a model or tool request.
+const (
+	KeyEgressTLSVerify    = "trustabl.egress.tls_verify"
+	KeyEgressTLSDowngrade = "trustabl.egress.tls_downgrade"
+)
+
+// EgressTLSVerify says whether the connection's certificate was checked.
+type EgressTLSVerify string
+
+const (
+	TLSFull     EgressTLSVerify = "full"
+	TLSCustomCA EgressTLSVerify = "custom_ca"
+	TLSOff      EgressTLSVerify = "off"
+	TLSNotTLS   EgressTLSVerify = "not_tls"
+)
+
+// EgressTLSDowngrade says whether a retry dropped verification.
+type EgressTLSDowngrade string
+
+const (
+	DowngradeNone            EgressTLSDowngrade = "none"
+	DowngradeRetryUnverified EgressTLSDowngrade = "retry_unverified"
+)
+
 // The valid values of each enum, checked at run time because a value built
 // from a string literal compiles whatever it says.
 var (
@@ -329,6 +353,8 @@ var (
 	rendererPrivileges       = []RendererPrivilege{RendererSandboxed, RendererNodeIntegration, RendererUnknown}
 	templateEvalInputOrigins = []TemplateEvalInputOrigin{TemplateEvalOperator, TemplateEvalRunConf, TemplateEvalExternalContent, TemplateEvalModelOutput, TemplateEvalToolOutput, TemplateEvalMixed}
 	templateEvalRenderers    = []TemplateEvalRenderer{TemplateEvalTaskRunner, TemplateEvalDecorator, TemplateEvalHarness, TemplateEvalTool}
+	egressTLSVerifies        = []EgressTLSVerify{TLSFull, TLSCustomCA, TLSOff, TLSNotTLS}
+	egressTLSDowngrades      = []EgressTLSDowngrade{DowngradeNone, DowngradeRetryUnverified}
 
 	// Plain strings, not types: these values arrive in another process's answer
 	// at run time, so they are filtered, never typed by a caller.

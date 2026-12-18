@@ -227,6 +227,10 @@ export const TEMPLATE_EVAL_RENDER_PASSES = "trustabl.template_eval.render_passes
 export const TEMPLATE_EVAL_RENDERER = "trustabl.template_eval.renderer";
 export const TEMPLATE_EVAL_CONTEXT_SECRETS = "trustabl.template_eval.context_secrets";
 
+/** Egress TLS posture (OTL-126), on the client span of a model or tool request. */
+export const EGRESS_TLS_VERIFY = "trustabl.egress.tls_verify";
+export const EGRESS_TLS_DOWNGRADE = "trustabl.egress.tls_downgrade";
+
 /**
  * "pure", not "none": an omitted key already means "unknown", and
  * trustabl.bind.method=none means something else again.
@@ -258,6 +262,8 @@ const TEMPLATE_EVAL_INPUT_ORIGIN_VALUES = [
   "mixed",
 ] as const;
 const TEMPLATE_EVAL_RENDERER_VALUES = ["task_runner", "decorator", "harness", "tool"] as const;
+const EGRESS_TLS_VERIFY_VALUES = ["full", "custom_ca", "off", "not_tls"] as const;
+const EGRESS_TLS_DOWNGRADE_VALUES = ["none", "retry_unverified"] as const;
 
 export type SideEffect = (typeof SIDE_EFFECT_VALUES)[number];
 export type ErrorClass = (typeof ERROR_CLASS_VALUES)[number];
@@ -272,6 +278,8 @@ export type RenderLinkScheme = (typeof RENDER_LINK_SCHEME_VALUES)[number];
 export type RendererPrivilege = (typeof RENDER_RENDERER_PRIVILEGE_VALUES)[number];
 export type TemplateEvalInputOrigin = (typeof TEMPLATE_EVAL_INPUT_ORIGIN_VALUES)[number];
 export type TemplateEvalRenderer = (typeof TEMPLATE_EVAL_RENDERER_VALUES)[number];
+export type EgressTlsVerify = (typeof EGRESS_TLS_VERIFY_VALUES)[number];
+export type EgressTlsDowngrade = (typeof EGRESS_TLS_DOWNGRADE_VALUES)[number];
 
 // Typed as sets of string so a JavaScript caller's unchecked value can be
 // tested with .has() without a cast.
@@ -288,6 +296,8 @@ export const RENDER_LINK_SCHEMES: ReadonlySet<string> = new Set(RENDER_LINK_SCHE
 export const RENDER_RENDERER_PRIVILEGES: ReadonlySet<string> = new Set(RENDER_RENDERER_PRIVILEGE_VALUES);
 export const TEMPLATE_EVAL_INPUT_ORIGINS: ReadonlySet<string> = new Set(TEMPLATE_EVAL_INPUT_ORIGIN_VALUES);
 export const TEMPLATE_EVAL_RENDERERS: ReadonlySet<string> = new Set(TEMPLATE_EVAL_RENDERER_VALUES);
+export const EGRESS_TLS_VERIFIES: ReadonlySet<string> = new Set(EGRESS_TLS_VERIFY_VALUES);
+export const EGRESS_TLS_DOWNGRADES: ReadonlySet<string> = new Set(EGRESS_TLS_DOWNGRADE_VALUES);
 // Plain strings, not types: these values arrive in another process's answer at
 // run time, so they are filtered, never typed by a caller.
 export const CONSTRAINT_DECISIONS: ReadonlySet<string> = new Set(["allow", "deny", "approve"]);

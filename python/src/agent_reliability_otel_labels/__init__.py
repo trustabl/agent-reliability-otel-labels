@@ -26,6 +26,7 @@ from agent_reliability_otel_labels.spans import mark_progress, mark_retrieval_sp
 from agent_reliability_otel_labels.template_eval import mark_template_eval
 from agent_reliability_otel_labels.containment import mark_containment
 from agent_reliability_otel_labels.drift import mark_contract_drift
+from agent_reliability_otel_labels.egress import mark_egress_tls
 from agent_reliability_otel_labels.fleet import mark_fleet_watch
 from agent_reliability_otel_labels.sandbox import mark_sandbox_assurance
 from agent_reliability_otel_labels.stop import (
@@ -74,5 +75,6 @@ __all__ = [
     "mark_stop_resumed",
     "mark_render",
     "mark_template_eval",
+    "mark_egress_tls",
     "keys",
 ]

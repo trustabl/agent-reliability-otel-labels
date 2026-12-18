@@ -58,6 +58,8 @@ def test_enums_match_the_manifest():
     assert set(m["render_renderer_privilege"]) == set(keys.RENDER_RENDERER_PRIVILEGES)
     assert set(m["template_eval_input_origin"]) == set(keys.TEMPLATE_EVAL_INPUT_ORIGINS)
     assert set(m["template_eval_renderer"]) == set(keys.TEMPLATE_EVAL_RENDERERS)
+    assert set(m["egress_tls_verify"]) == set(keys.EGRESS_TLS_VERIFIES)
+    assert set(m["egress_tls_downgrade"]) == set(keys.EGRESS_TLS_DOWNGRADES)
 
 
 def test_the_token_key_we_may_fill_is_the_one_the_manifest_names():

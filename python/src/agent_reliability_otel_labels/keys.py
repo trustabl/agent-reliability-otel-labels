@@ -224,6 +224,10 @@ TEMPLATE_EVAL_RENDER_PASSES = "trustabl.template_eval.render_passes"
 TEMPLATE_EVAL_RENDERER = "trustabl.template_eval.renderer"
 TEMPLATE_EVAL_CONTEXT_SECRETS = "trustabl.template_eval.context_secrets"
 
+#: Egress TLS posture (OTL-126), on the client span of a model or tool request.
+EGRESS_TLS_VERIFY = "trustabl.egress.tls_verify"
+EGRESS_TLS_DOWNGRADE = "trustabl.egress.tls_downgrade"
+
 #: "pure", not "none": an omitted key already means "unknown", and
 #: trustabl.bind.method=none means something else again.
 SIDE_EFFECTS = frozenset({"pure", "read", "write", "irreversible"})
@@ -247,6 +251,8 @@ TEMPLATE_EVAL_INPUT_ORIGINS = frozenset({
     "operator", "run_conf", "external_content", "model_output", "tool_output", "mixed",
 })
 TEMPLATE_EVAL_RENDERERS = frozenset({"task_runner", "decorator", "harness", "tool"})
+EGRESS_TLS_VERIFIES = frozenset({"full", "custom_ca", "off", "not_tls"})
+EGRESS_TLS_DOWNGRADES = frozenset({"none", "retry_unverified"})
 
 # Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound
 # Estate (2.10), Collaboration Contracts (2.18) and Intent Extractors (2.19) of

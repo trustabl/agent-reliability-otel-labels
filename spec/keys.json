@@ -4,7 +4,7 @@
   "derived_from": {
     "spec": "Trustabl attribute spec",
     "spec_version": "1.8",
-    "status": "trustabl.render (event) and its five attributes (trustabl.render.surface, .origin, .mode, .link_scheme and .renderer_privilege) are the spec's 1.8 addition, with this library as their named producer; the four trustabl.template_eval.* keys (input_origin, render_passes, renderer and context_secrets) are the spec's 1.8 addition, with this library as their named producer; profile 1.4.0 is profile 1.3.0 plus that event and those four keys. trustabl.constraint.data_class and the reason_code value GUARDIAN_UNREACHABLE are the spec's 1.7 addition: the data class comes from the OWASP ACS Guardian's answer and uses Trustabl Guard DSPM's vocabulary; GUARDIAN_UNREACHABLE is written by the host, not the Guardian, when it got no answer; profile 1.3.0 is profile 1.2.0 plus that key and value. trustabl.constraint.decision, trustabl.constraint.kind and trustabl.constraint.reason_code are the spec's 1.6 addition: their values come from the OWASP ACS Guardian's answer and this library writes them onto the host's execute_tool span (MarkConstraint); profile 1.2.0 is profile 1.1.0 plus those three keys. trustabl.cot.present, trustabl.cot.text_fp and trustabl.cot.mode are the spec's 1.5 addition, with this library as their named producer; the process keys and the policy-binding event stay reserved there and land as a later 1.x addition; profile 1.1.0 is profile 1.0.0 plus those three keys. The other trustabl.cot.* keys are batch C's (feature_labels_c)"
+    "status": "trustabl.render (event) and its five attributes (trustabl.render.surface, .origin, .mode, .link_scheme and .renderer_privilege) are the spec's 1.8 addition, with this library as their named producer; the four trustabl.template_eval.* keys (input_origin, render_passes, renderer and context_secrets) are the spec's 1.8 addition, with this library as their named producer; trustabl.egress.tls_verify and trustabl.egress.tls_downgrade are the spec's 1.8 addition, with this library as their named producer; profile 1.4.0 is profile 1.3.0 plus that event, those four keys and those two keys. trustabl.constraint.data_class and the reason_code value GUARDIAN_UNREACHABLE are the spec's 1.7 addition: the data class comes from the OWASP ACS Guardian's answer and uses Trustabl Guard DSPM's vocabulary; GUARDIAN_UNREACHABLE is written by the host, not the Guardian, when it got no answer; profile 1.3.0 is profile 1.2.0 plus that key and value. trustabl.constraint.decision, trustabl.constraint.kind and trustabl.constraint.reason_code are the spec's 1.6 addition: their values come from the OWASP ACS Guardian's answer and this library writes them onto the host's execute_tool span (MarkConstraint); profile 1.2.0 is profile 1.1.0 plus those three keys. trustabl.cot.present, trustabl.cot.text_fp and trustabl.cot.mode are the spec's 1.5 addition, with this library as their named producer; the process keys and the policy-binding event stay reserved there and land as a later 1.x addition; profile 1.1.0 is profile 1.0.0 plus those three keys. The other trustabl.cot.* keys are batch C's (feature_labels_c)"
   },
   "attributes": [
     "trustabl.step_index",
@@ -153,7 +153,9 @@
     "trustabl.template_eval.input_origin",
     "trustabl.template_eval.render_passes",
     "trustabl.template_eval.renderer",
-    "trustabl.template_eval.context_secrets"
+    "trustabl.template_eval.context_secrets",
+    "trustabl.egress.tls_verify",
+    "trustabl.egress.tls_downgrade"
   ],
   "events": {
     "policy_binding": "trustabl.policy.binding",
@@ -190,6 +192,8 @@
     "render_renderer_privilege": ["sandboxed", "node_integration", "unknown"],
     "template_eval_input_origin": ["operator", "run_conf", "external_content", "model_output", "tool_output", "mixed"],
     "template_eval_renderer": ["task_runner", "decorator", "harness", "tool"],
+    "egress_tls_verify": ["full", "custom_ca", "off", "not_tls"],
+    "egress_tls_downgrade": ["none", "retry_unverified"],
     "identity_binding_kind": ["okta_user", "entra_agent_id", "ans", "ad", "aws_role"],
     "identity_debt_code": ["IDENTITY_STALE", "IDENTITY_NEQ_RUNTIME", "CEILING_UNKNOWN"],
     "admit_verdict": ["allow", "allow_obligations", "deny", "escalate"],
@@ -351,6 +355,10 @@
       "trustabl.template_eval.render_passes": "integer >= 1",
       "trustabl.template_eval.context_secrets": "boolean"
     }
+  },
+  "egress": {
+    "$comment": "OTL-126 (Research Randy, accepted 2026-12-15): was the TLS certificate and hostname verified on the connection that carried this model or tool request, and was verification dropped on a retry? Written on the client span of the request. Repeat calls on one span keep the weakest posture (full > custom_ca > off > not_tls), and if the span's posture so far is verified (full/custom_ca) and this call is off, tls_downgrade becomes retry_unverified. The span keeps no call history, so once an unverified posture is recorded a later off is not a new downgrade (full, not_tls, off ends not_tls / none); a later not_tls is a different URL and is not detected. retry_unverified never goes back to none on one span, and a verified call marked retry_unverified is rejected. OTL-029 (trustabl.egress.credential, trustabl.egress.redirect) is proposed for this same group and is not here yet. Enums only: no host, URL or certificate data.",
+    "attributes": ["trustabl.egress.tls_verify", "trustabl.egress.tls_downgrade"]
   },
   "fingerprint": {
     "algorithm": "sha256",
