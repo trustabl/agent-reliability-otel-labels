@@ -68,3 +68,28 @@ jobs:
           python -m pip install -e "instrumentation/python[test]" opentelemetry-instrumentation-openai-agents
       - run: python -m pytest -m bridges
         working-directory: instrumentation/python
+
+  harness:
+    name: harness tier 1 (chdb, no Collector)
+    runs-on: ubuntu-latest
+    steps:
+      # the two repos side by side, so the harness finds the rules repo at its default
+      # location (../agent-opentelemetry-rules); TRUSTABL_RULES_REPO overrides it
+      - uses: actions/checkout@v4
+        with:
+          path: agent-reliability-otel-labels
+      - uses: actions/checkout@v4
+        with:
+          repository: trustabl/agent-opentelemetry-rules
+          path: agent-opentelemetry-rules
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install labels (this checkout), the instrumentation package, and chdb (same pin as the rules repo)
+        working-directory: agent-reliability-otel-labels
+        run: |
+          python -m pip install -e python
+          python -m pip install -e "instrumentation/python[test]" "chdb==4.5.1"
+      - name: "Harness (offline - ScriptedModel, no key; rule SQL read from the rules checkout)"
+        run: python -m harness
+        working-directory: agent-reliability-otel-labels/instrumentation/python
