@@ -261,19 +261,25 @@ and the runtime rules read exactly that.
 `trustabl.constraint.data_class` may arrive as one class or a list; it is written
 as a sorted list of the classes the spec defines, each once.
 
-If the Guardian could not be reached and you refused the call, say so, so the
-rules count an outage apart from a policy denial:
+If the Guardian could not be reached and you refused the call (OWASP ACS
+`on_decision_failure: deny`), say so, so the rules count an outage apart from a
+policy denial:
 
 ```python
-mark_constraint(span, {
-    keys.CONSTRAINT_DECISION: "deny",
-    keys.CONSTRAINT_REASON_CODE: keys.REASON_GUARDIAN_UNREACHABLE,
-})
-span.set_attribute("error.type", "guardian_unreachable")
+mark_guardian_unreachable(span)          # Python
+```
+```typescript
+markGuardianUnreachable(span);           // TypeScript
+```
+```go
+otellabels.MarkGuardianUnreachable(span) // Go
 ```
 
-`GUARDIAN_UNREACHABLE` is the one value the host writes itself: there was no
-answer to carry it.
+It writes `trustabl.constraint.decision` `deny`, the reason code
+`GUARDIAN_UNREACHABLE` and OpenTelemetry's `error.type` `guardian_unreachable`
+(only when the span has no `error.type` yet). It does not write the cause: a
+timeout or connection message can name a host. `GUARDIAN_UNREACHABLE` is the
+one value the host writes itself: there was no answer to carry it.
 
 The decision, kind and reason were added in attribute spec 1.6, the data class
 and `GUARDIAN_UNREACHABLE` in 1.7. They match what the runtime rules

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -153,5 +154,49 @@ func TestAHostMayRecordThatTheGuardianWasUnreachable(t *testing.T) {
 	wantConstraint(t, got, map[string]string{
 		KeyConstraintDecision:   "deny",
 		KeyConstraintReasonCode: "GUARDIAN_UNREACHABLE",
+	})
+}
+
+// unreachableOn runs before(span), then MarkGuardianUnreachable, and returns
+// the span's attributes as strings.
+func unreachableOn(t *testing.T, before func(trace.Span)) map[string]string {
+	t.Helper()
+	tracer, exporter := tracing(t)
+	withSpan(tracer, "execute_tool", func(span trace.Span) {
+		if before != nil {
+			before(span)
+		}
+		MarkGuardianUnreachable(span)
+	})
+	out := map[string]string{}
+	for k, v := range attrs(finished(t, exporter).Attributes) {
+		out[k] = v.AsString()
+	}
+	return out
+}
+
+func TestMarkGuardianUnreachableWritesADenyWithItsReasonAndErrorType(t *testing.T) {
+	wantConstraint(t, unreachableOn(t, nil), map[string]string{
+		KeyConstraintDecision:   "deny",
+		KeyConstraintReasonCode: "GUARDIAN_UNREACHABLE",
+		"error.type":            "guardian_unreachable",
+	})
+}
+
+func TestMarkGuardianUnreachableKeepsAnEarlierDecision(t *testing.T) {
+	got := unreachableOn(t, func(s trace.Span) {
+		MarkConstraint(s, map[string]any{KeyConstraintDecision: "allow"})
+	})
+	wantConstraint(t, got, map[string]string{KeyConstraintDecision: "allow"})
+}
+
+func TestMarkGuardianUnreachableKeepsAnExistingErrorType(t *testing.T) {
+	got := unreachableOn(t, func(s trace.Span) {
+		s.SetAttributes(attribute.String("error.type", "timeout"))
+	})
+	wantConstraint(t, got, map[string]string{
+		KeyConstraintDecision:   "deny",
+		KeyConstraintReasonCode: "GUARDIAN_UNREACHABLE",
+		"error.type":            "timeout",
 	})
 }

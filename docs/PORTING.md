@@ -37,6 +37,7 @@ Seven entry points, same names, same semantics:
 | `markToolSpan(span, {...})` | the tool attributes |
 | `markReasoning(span, {...})` | the reasoning attributes |
 | `markConstraint(span, labels)` | copies a Guard answer's `trustabl_constraint` onto a tool call: known keys and values only, never an error, first decision stands; the data class becomes a sorted, de-duplicated list |
+| `markGuardianUnreachable(span)` | the host refused a call because the Guardian gave no answer: decision `deny`, reason `GUARDIAN_UNREACHABLE`, and `error.type` `guardian_unreachable` when the span has none; never the cause; an earlier decision stands |
 | `bindAuthority(span, bindings)` | one `trustabl.policy.binding` event per policy |
 | `Run` / `markRunEnd` / `markHandoff` | run id, step order, outcome, delegation |
 

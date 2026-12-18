@@ -2,7 +2,7 @@
 spanned. These tests pin that it never writes a value it does not recognise:
 a missing label says "unknown", and a wrong one reads as evidence."""
 
-from agent_reliability_otel_labels import keys, mark_constraint
+from agent_reliability_otel_labels import keys, mark_constraint, mark_guardian_unreachable
 
 CONSTRAINT_KEYS = (keys.CONSTRAINT_DECISION, keys.CONSTRAINT_KIND, keys.CONSTRAINT_REASON_CODE)
 
@@ -113,4 +113,38 @@ def test_a_host_may_record_that_the_guardian_was_unreachable(tracing):
     assert _constraint_on(tracing, answer) == {
         keys.CONSTRAINT_DECISION: "deny",
         keys.CONSTRAINT_REASON_CODE: "GUARDIAN_UNREACHABLE",
+    }
+
+
+def _unreachable_on(tracing, before=None):
+    """Run before(span), then mark_guardian_unreachable; return the span's attributes."""
+    tracer, exporter = tracing
+    with tracer.start_as_current_span("execute_tool") as span:
+        if before:
+            before(span)
+        mark_guardian_unreachable(span)
+    spans = exporter.get_finished_spans()
+    assert len(spans) == 1
+    return dict(spans[0].attributes)
+
+
+def test_mark_guardian_unreachable_writes_a_deny_with_its_reason_and_error_type(tracing):
+    assert _unreachable_on(tracing) == {
+        keys.CONSTRAINT_DECISION: "deny",
+        keys.CONSTRAINT_REASON_CODE: "GUARDIAN_UNREACHABLE",
+        "error.type": "guardian_unreachable",
+    }
+
+
+def test_mark_guardian_unreachable_keeps_an_earlier_decision(tracing):
+    got = _unreachable_on(tracing, lambda s: mark_constraint(s, {keys.CONSTRAINT_DECISION: "allow"}))
+    assert got == {keys.CONSTRAINT_DECISION: "allow"}
+
+
+def test_mark_guardian_unreachable_keeps_an_existing_error_type(tracing):
+    got = _unreachable_on(tracing, lambda s: s.set_attribute("error.type", "timeout"))
+    assert got == {
+        keys.CONSTRAINT_DECISION: "deny",
+        keys.CONSTRAINT_REASON_CODE: "GUARDIAN_UNREACHABLE",
+        "error.type": "timeout",
     }
