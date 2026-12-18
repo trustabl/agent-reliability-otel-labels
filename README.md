@@ -511,6 +511,8 @@ them.
 | `trustabl.obligation.trigger` | a span | `policy_verdict`, `otel_rule` or `ceiling_hit`: what created it. |
 | `trustabl.obligation.blocking` | a span | Is it gating right now? |
 | `trustabl.obligation.evidence_hash` | a span | sha256 proof of discharge; only on `fulfilled`. |
+| `trustabl.obligation.protection` | the effect's span | `scan`, `authorization`, `backup` or `other`: the safeguard the duty requires before its effect. |
+| `trustabl.obligation.path` | the effect's span | `planned`, `substitute` or `unknown`: was the effect reached on the workflow's own route? |
 
 | `trustabl.hook.status` | endpoint spans | `enabled` or `disabled`: are the Level-1 hooks on? |
 | `trustabl.containment_level` | control-plane spans | `discover`, `constrain`, `isolate` or `graduate`: where on the ladder? |
@@ -629,6 +631,17 @@ id is 1 to 64 characters with no whitespace; a hash is a lowercase sha256 hex di
 plain numbers (the collection names no currency). A label you do not pass is not written; zero and
 `false` are real answers and are written.
 
+`trustabl.obligation.protection` and `trustabl.obligation.path` are not from the collection: they
+are the OTL-122 addition (attribute spec 1.8), for an effect reached by another route after a
+failure. Mark a duty fulfilled with `evidence_hash` only when the evidence is for this resource;
+evidence for another resource leaves it pending. Write `protection` and `path` only on the effect's
+span, with the status at that moment; a new resource gets a new obligation id, and each obligation
+gets its own span. A missing value (`None`, `null`/`undefined`, Go's `""`) is not written. When a
+span already records a `path` for the same obligation id, a repeat call keeps the riskiest `path`
+(`substitute` > `unknown` > `planned`); everything else, the status and `evidence_hash` included, is
+written as given, the last call winning. A span with no `path`, or a `path` for another obligation,
+takes each call as given, and so does a span whose attributes cannot be read.
+
 ```python
 mark_company_policy(span, version="v12", enforcement="block", stage="production",
                     grace_remaining_days=14, security_rule=True, agent_id="agent-7")
@@ -637,7 +650,7 @@ mark_budget(span, pack_id="customer-facing-v3", meter="money", remaining_pct=18,
 mark_spend(span, reservation_id="rsv_01", function_tag="airline", hitl_required=True)
 mark_catalog_launch(span, entry_id="cat_01", pinned_version="v7", launch_result="failed")
 mark_obligation(span, obligation_id="obl_01", status="pending", trigger="ceiling_hit",
-                blocking=True)
+                blocking=True, protection="scan", path="planned")
 ```
 
 ```typescript
@@ -646,7 +659,8 @@ markCompanyPolicy(span, { version: "v12", enforcement: "block", stage: "producti
 markBudget(span, { packId: "customer-facing-v3", meter: "money", remainingPct: 18 });
 markSpend(span, { reservationId: "rsv_01", functionTag: "airline", hitlRequired: true });
 markCatalogLaunch(span, { entryId: "cat_01", pinnedVersion: "v7", launchResult: "failed" });
-markObligation(span, { obligationId: "obl_01", status: "pending", blocking: true });
+markObligation(span, { obligationId: "obl_01", status: "pending", blocking: true,
+                       protection: "scan", path: "planned" });
 ```
 
 ```go
@@ -659,7 +673,9 @@ _ = otellabels.MarkSpend(span, otellabels.Spend{ReservationID: "rsv_01", Functio
 _ = otellabels.MarkCatalogLaunch(span, otellabels.CatalogLaunch{EntryID: "cat_01",
 	LaunchResult: otellabels.LaunchFailed})
 _ = otellabels.MarkObligation(span, otellabels.ObligationState{ObligationID: "obl_01",
-	Status: otellabels.ObligationPending, Blocking: &blocking})
+	Status: otellabels.ObligationPending, Blocking: &blocking,
+	Protection: otellabels.ProtectionScan, Path: otellabels.PathPlanned})
+```
 
 ### Feature labels, batch A (Graduated Containment, Sandbox Assurance, Contract-Drift, Fleet Watch)
 
@@ -786,7 +802,7 @@ spec addition when this ships.
 
 | Binding | State |
 |---|---|
-| Python | implemented, 480 tests |
+| Python | implemented, 511 tests |
 | TypeScript | implemented; run against a real Vercel AI SDK agent with a scripted model |
 | Go | implemented; run against a real Google ADK agent with a scripted model |
 

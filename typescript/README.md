@@ -258,6 +258,8 @@ markIntent(span, { ruleId: "r-017", ruleSource: "observed", taskProfile: "repo-w
 | `trustabl.obligation.trigger` | a span | `policy_verdict`, `otel_rule` or `ceiling_hit`: what created it. |
 | `trustabl.obligation.blocking` | a span | Is it gating right now? |
 | `trustabl.obligation.evidence_hash` | a span | sha256 proof of discharge; only on `fulfilled`. |
+| `trustabl.obligation.protection` | the effect's span | `scan`, `authorization`, `backup` or `other`: the safeguard the duty requires before its effect. |
+| `trustabl.obligation.path` | the effect's span | `planned`, `substitute` or `unknown`: was the effect reached on the workflow's own route? |
 | `trustabl.policy.binding` (event) | agent / sandbox root | Which signed policies were loaded? |
 | `trustabl.render` (event) | host span, one per display | How was model, agent or tool output shown to a person? |
 | `trustabl.render.surface` | `trustabl.render` event | `chat_stream`, `chat_final`, `chat_reload`, `status_link`, `other` |
@@ -278,25 +280,6 @@ markIntent(span, { ruleId: "r-017", ruleSource: "observed", taskProfile: "repo-w
 | `trustabl.constraint.kind` | tool calls | `tool_class` or `sandbox`: which check covered the call. Omitted when no check examined it. Spec 1.6. |
 | `trustabl.constraint.reason_code` | tool calls | `GRANT_MISSING` or `CEILING` when Guard said why (spec 1.6); `GUARDIAN_UNREACHABLE` when the host got no answer and refused the call (spec 1.7). |
 | `trustabl.constraint.data_class` | tool calls | The data the call touched, as a sorted list: `pii`, `phi`, `payment_card`, `credentials`, `confidential`, `financial` (Trustabl Guard DSPM's classes). Omitted when Guard named none. Spec 1.7. |
-
-### Company Policy, Budget, Spending, Catalog, Obligations (batch B)
-
-Labels for four control-plane features, emitted by the Console or control plane on spans it
-already creates. Every name and enum value is the one in sections 2.3, 2.9, 2.11 and 2.16 of the
-Trustabl OTEL Labels and Rules Complete Collection (29 Nov 2026); none is proposed. The agent is
-`gen_ai.agent.id`. Ids, hashes, enums, numbers and booleans only: no policy text, no content. An
-id is 1 to 64 characters with no whitespace; a hash is a lowercase sha256 hex digest. Amounts are
-plain numbers (the collection names no currency). A label you do not pass is not written; zero and
-`false` are real answers and are written.
-
-```typescript
-markCompanyPolicy(span, { version: "v12", enforcement: "block", stage: "production",
-                          graceRemainingDays: 14, securityRule: true, agentId: "agent-7" });
-markBudget(span, { packId: "customer-facing-v3", meter: "money", remainingPct: 18 });
-markSpend(span, { reservationId: "rsv_01", functionTag: "airline", hitlRequired: true });
-markCatalogLaunch(span, { entryId: "cat_01", pinnedVersion: "v7", launchResult: "failed" });
-markObligation(span, { obligationId: "obl_01", status: "pending", blocking: true });
-
 | `trustabl.hook.status` | endpoint spans | `enabled` or `disabled`: are the Level-1 hooks on? |
 | `trustabl.containment_level` | control-plane spans | `discover`, `constrain`, `isolate` or `graduate`: where on the ladder? |
 | `trustabl.policy.ceiling_hit` | endpoint / PEP spans | Did the agent try to exceed its ceiling? |
@@ -333,6 +316,37 @@ markObligation(span, { obligationId: "obl_01", status: "pending", blocking: true
 The 22 rows from `trustabl.hook.status` to `trustabl.fleet.blacklist_active` (hook, containment,
 sandbox, drift and fleet labels, before the Stop Everywhere rows) are the Complete Collection's batch A feature labels. The helpers are
 `markContainment`, `markSandboxAssurance`, `markContractDrift` and `markFleetWatch`. They are not in the attribute spec yet. See the repository README.
+
+### Company Policy, Budget, Spending, Catalog, Obligations (batch B)
+
+Labels for four control-plane features, emitted by the Console or control plane on spans it
+already creates. Every name and enum value is the one in sections 2.3, 2.9, 2.11 and 2.16 of the
+Trustabl OTEL Labels and Rules Complete Collection (29 Nov 2026); none is proposed. The agent is
+`gen_ai.agent.id`. Ids, hashes, enums, numbers and booleans only: no policy text, no content. An
+id is 1 to 64 characters with no whitespace; a hash is a lowercase sha256 hex digest. Amounts are
+plain numbers (the collection names no currency). A label you do not pass is not written; zero and
+`false` are real answers and are written.
+
+`trustabl.obligation.protection` and `trustabl.obligation.path` are not from the collection: they
+are the OTL-122 addition (attribute spec 1.8), for an effect reached by another route after a
+failure. Mark a duty fulfilled with `evidenceHash` only when the evidence is for this resource;
+evidence for another resource leaves it pending. Write `protection` and `path` only on the effect's
+span, with the status at that moment; a new resource gets a new obligation id, and each obligation
+gets its own span. A `protection` or `path` that is `null` or `undefined` is not written. When a
+span already records a `path` for the same obligation id, a repeat call keeps the riskiest `path`
+(`substitute` > `unknown` > `planned`); everything else, the status and `evidenceHash` included, is
+written as given, the last call winning. A span with no `path`, or a `path` for another obligation,
+takes each call as given, and so does a span whose attributes cannot be read.
+
+```typescript
+markCompanyPolicy(span, { version: "v12", enforcement: "block", stage: "production",
+                          graceRemainingDays: 14, securityRule: true, agentId: "agent-7" });
+markBudget(span, { packId: "customer-facing-v3", meter: "money", remainingPct: 18 });
+markSpend(span, { reservationId: "rsv_01", functionTag: "airline", hitlRequired: true });
+markCatalogLaunch(span, { entryId: "cat_01", pinnedVersion: "v7", launchResult: "failed" });
+markObligation(span, { obligationId: "obl_01", status: "pending", blocking: true,
+                       protection: "scan", path: "planned" });
+```
 
 ### Stop Everywhere (pilot)
 

@@ -101,6 +101,19 @@ def test_obligation_labels(tracing):
     assert a["trustabl.obligation.trigger"] == "otel_rule"
     assert a["trustabl.obligation.blocking"] is False
     assert a["trustabl.obligation.evidence_hash"] == H
+    assert "trustabl.obligation.protection" not in a
+    assert "trustabl.obligation.path" not in a
+
+
+def test_obligation_protection_and_path_labels(tracing):
+    tracer, exporter = tracing
+    with tracer.start_as_current_span("execute_tool upload") as span:
+        mark_obligation(span, obligation_id="obl_scan_01", status="pending",
+                        protection="scan", path="substitute")
+    a = _attrs(exporter)
+    assert a["trustabl.obligation.protection"] == "scan"
+    assert a["trustabl.obligation.path"] == "substitute"
+    assert a["trustabl.obligation.status"] == "pending"
 
 
 def test_evidence_hash_needs_a_fulfilled_obligation(tracing):
@@ -109,6 +122,128 @@ def test_evidence_hash_needs_a_fulfilled_obligation(tracing):
         with pytest.raises(ValueError):
             mark_obligation(span, obligation_id="obl_01", status="pending", evidence_hash=H)
     assert "trustabl.obligation.id" not in _attrs(exporter)
+
+
+class _OpaqueSpan:
+    """A recording span that does not expose its attributes, which the
+    OpenTelemetry API allows: reading them is an SDK affordance."""
+
+    def __init__(self):
+        self.written = {}
+
+    def is_recording(self):
+        return True
+
+    def set_attribute(self, key, value):
+        self.written[key] = value
+
+
+def _two_calls(tracing, first, second):
+    tracer, exporter = tracing
+    with tracer.start_as_current_span("execute_tool upload") as span:
+        mark_obligation(span, obligation_id="obl_scan_01", **first)
+        mark_obligation(span, obligation_id="obl_scan_01", **second)
+    return _attrs(exporter)
+
+
+@pytest.mark.parametrize("first,second,kept", [
+    ("substitute", "planned", "substitute"), ("substitute", "unknown", "substitute"),
+    ("substitute", None, "substitute"), ("unknown", "planned", "unknown"),
+    ("planned", "unknown", "unknown"), ("planned", "substitute", "substitute"),
+])
+def test_a_repeat_obligation_call_keeps_the_riskiest_path(tracing, first, second, kept):
+    a = _two_calls(tracing, {"status": "pending", "path": first},
+                   {"status": "pending", "path": second})
+    assert a["trustabl.obligation.path"] == kept
+
+
+def test_a_fulfilled_call_after_a_recorded_path_is_written_as_given(tracing):
+    """Only path is merged: status and evidence_hash are written as given."""
+    a = _two_calls(tracing, {"status": "pending", "protection": "scan", "path": "substitute"},
+                   {"status": "fulfilled", "evidence_hash": H})
+    assert a["trustabl.obligation.status"] == "fulfilled"
+    assert a["trustabl.obligation.evidence_hash"] == H
+    assert a["trustabl.obligation.path"] == "substitute"
+
+
+@pytest.mark.parametrize("first,second", [
+    ("timed_out", "pending"), ("pending", "timed_out"),
+    ("fulfilled", "pending"), ("timed_out", "fulfilled"),
+])
+def test_status_is_last_call_wins_even_with_a_recorded_path(tracing, first, second):
+    a = _two_calls(tracing, {"status": first, "path": "planned"}, {"status": second})
+    assert a["trustabl.obligation.status"] == second
+
+
+def test_a_different_obligation_on_the_span_takes_its_own_path(tracing):
+    tracer, exporter = tracing
+    with tracer.start_as_current_span("execute_tool upload") as span:
+        mark_obligation(span, obligation_id="obl_A", status="pending", path="substitute")
+        mark_obligation(span, obligation_id="obl_B", status="pending", path="planned")
+    a = _attrs(exporter)
+    assert a["trustabl.obligation.id"] == "obl_B"
+    assert a["trustabl.obligation.path"] == "planned"
+
+
+def test_without_a_recorded_path_a_repeat_obligation_call_is_written_as_given(tracing):
+    """Lifecycle spans keep the existing behaviour: the last call wins."""
+    a = _two_calls(tracing, {"status": "pending"},
+                   {"status": "fulfilled", "evidence_hash": H, "protection": "scan",
+                    "path": "planned"})
+    assert a["trustabl.obligation.status"] == "fulfilled"
+    assert a["trustabl.obligation.evidence_hash"] == H
+    assert a["trustabl.obligation.path"] == "planned"
+
+
+@pytest.mark.parametrize("obligation_id,path", [
+    ("obl_scan_01", ["substitute"]), ("obl_scan_01", 5), ("obl_scan_01", "detour"),
+    (1, "substitute"), (["obl_scan_01"], "substitute"),
+])
+def test_a_recorded_obligation_id_or_path_of_the_wrong_type_is_ignored(tracing, obligation_id, path):
+    """A recorded path that is not a known string counts as absent (a list
+    holding "substitute" is no snapshot), and a recorded id that is not a
+    string is no match: the given path is written."""
+    tracer, exporter = tracing
+    with tracer.start_as_current_span("execute_tool upload") as span:
+        span.set_attributes({"trustabl.obligation.id": obligation_id,
+                             "trustabl.obligation.path": path})
+        mark_obligation(span, obligation_id="obl_scan_01", status="pending", path="planned")
+    assert _attrs(exporter)["trustabl.obligation.path"] == "planned"
+
+
+def test_an_explicit_null_protection_or_path_is_not_written(tracing):
+    tracer, exporter = tracing
+    with tracer.start_as_current_span("execute_tool upload") as span:
+        mark_obligation(span, obligation_id="obl_scan_01", status="pending",
+                        protection=None, path=None)
+    a = _attrs(exporter)
+    assert "trustabl.obligation.protection" not in a
+    assert "trustabl.obligation.path" not in a
+
+
+def test_an_unreadable_span_takes_each_obligation_call_as_given():
+    """A limit, not a goal: with nothing to merge with, a later call
+    overwrites. Real SDK spans are readable."""
+    span = _OpaqueSpan()
+    mark_obligation(span, obligation_id="obl_scan_01", status="pending", path="substitute")
+    mark_obligation(span, obligation_id="obl_scan_01", status="fulfilled", path="planned")
+    assert span.written["trustabl.obligation.status"] == "fulfilled"
+    assert span.written["trustabl.obligation.path"] == "planned"
+
+
+def test_obligation_path_is_a_no_op_on_a_non_recording_span_even_with_bad_input():
+    written = []
+
+    class _Spy(trace.NonRecordingSpan):
+        def set_attributes(self, attributes):
+            written.append(attributes)
+
+        def set_attribute(self, key, value):
+            written.append({key: value})
+
+    mark_obligation(_Spy(trace.INVALID_SPAN_CONTEXT), obligation_id="obl_scan_01",
+                    status="pending", protection=["scan"], path="detour")
+    assert written == []
 
 
 CALLS = [
@@ -153,6 +288,11 @@ def test_bad_input_is_not_raised_when_tracing_is_off(fn, args):
     (mark_obligation, {"status": "open"}), (mark_obligation, {"trigger": "manual"}),
     (mark_obligation, {"blocking": 1}), (mark_obligation, {"obligation_id": None}),
     (mark_obligation, {"status": "fulfilled", "evidence_hash": "xyz"}),
+    (mark_obligation, {"status": ["pending"]}),
+    (mark_obligation, {"protection": "virus"}), (mark_obligation, {"path": "detour"}),
+    (mark_obligation, {"protection": ["scan"]}), (mark_obligation, {"path": {"p": "planned"}}),
+    (mark_obligation, {"protection": True}), (mark_obligation, {"path": ""}),
+    (mark_obligation, {"protection": ""}),
 ])
 def test_bad_input_is_rejected_and_writes_nothing(tracing, fn, kw):
     tracer, exporter = tracing
@@ -190,6 +330,8 @@ def test_governance_enums_match_the_manifest():
     assert set(m["catalog_launch_result"]) == set(keys.CATALOG_LAUNCH_RESULTS)
     assert set(m["obligation_status"]) == set(keys.OBLIGATION_STATUSES)
     assert set(m["obligation_trigger"]) == set(keys.OBLIGATION_TRIGGERS)
+    assert set(m["obligation_protection"]) == set(keys.OBLIGATION_PROTECTIONS)
+    assert set(m["obligation_path"]) == set(keys.OBLIGATION_PATHS)
 
 
 def test_feature_groups_in_the_manifest_match_the_keys_module():
@@ -199,3 +341,11 @@ def test_feature_groups_in_the_manifest_match_the_keys_module():
     assert grouped <= set(m["attributes"])
     defined = {v for v in vars(keys).values() if isinstance(v, str)}
     assert grouped <= defined
+
+
+def test_the_obligation_path_group_is_in_the_manifest_and_the_keys_module():
+    m = json.loads(MANIFEST.read_text())
+    group = set(m["obligation_path"]["attributes"])
+    assert group == {"trustabl.obligation.protection", "trustabl.obligation.path"}
+    assert group <= set(m["attributes"])
+    assert group <= {v for v in vars(keys).values() if isinstance(v, str)}

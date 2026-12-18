@@ -174,6 +174,10 @@ export const OBLIGATION_TRIGGER = "trustabl.obligation.trigger";
 export const OBLIGATION_BLOCKING = "trustabl.obligation.blocking";
 /** Obligations: proof of discharge (sha256, 64 hex chars). */
 export const OBLIGATION_EVIDENCE_HASH = "trustabl.obligation.evidence_hash";
+/** Obligations (OTL-122): the safeguard the duty requires before its effect (enum OBLIGATION_PROTECTIONS). */
+export const OBLIGATION_PROTECTION = "trustabl.obligation.protection";
+/** Obligations (OTL-122): was the effect reached on the planned or a substitute route (enum OBLIGATION_PATHS)? */
+export const OBLIGATION_PATH = "trustabl.obligation.path";
 
 // Stop Everywhere. Names from section 2.7 of the Trustabl OTEL Labels and Rules
 // Complete Collection unless marked PROPOSED. The stopped agent is identified by
@@ -458,6 +462,8 @@ const CATALOG_GRANT_TYPE_VALUES = ["role", "personal", "all_employees"] as const
 const CATALOG_LAUNCH_RESULT_VALUES = ["chat_ready", "failed"] as const;
 const OBLIGATION_STATUS_VALUES = ["pending", "fulfilled", "timed_out"] as const;
 const OBLIGATION_TRIGGER_VALUES = ["policy_verdict", "otel_rule", "ceiling_hit"] as const;
+const OBLIGATION_PROTECTION_VALUES = ["scan", "authorization", "backup", "other"] as const;
+const OBLIGATION_PATH_VALUES = ["planned", "substitute", "unknown"] as const;
 
 export type CompanyPolicyEnforcement = (typeof COMPANY_POLICY_ENFORCEMENT_VALUES)[number];
 export type CompanyPolicyStage = (typeof COMPANY_POLICY_STAGE_VALUES)[number];
@@ -467,6 +473,8 @@ export type CatalogGrantType = (typeof CATALOG_GRANT_TYPE_VALUES)[number];
 export type CatalogLaunchResult = (typeof CATALOG_LAUNCH_RESULT_VALUES)[number];
 export type ObligationStatus = (typeof OBLIGATION_STATUS_VALUES)[number];
 export type ObligationTrigger = (typeof OBLIGATION_TRIGGER_VALUES)[number];
+export type ObligationProtection = (typeof OBLIGATION_PROTECTION_VALUES)[number];
+export type ObligationPath = (typeof OBLIGATION_PATH_VALUES)[number];
 
 export const COMPANY_POLICY_ENFORCEMENTS: ReadonlySet<string> = new Set(COMPANY_POLICY_ENFORCEMENT_VALUES);
 export const COMPANY_POLICY_STAGES: ReadonlySet<string> = new Set(COMPANY_POLICY_STAGE_VALUES);
@@ -476,6 +484,8 @@ export const CATALOG_GRANT_TYPES: ReadonlySet<string> = new Set(CATALOG_GRANT_TY
 export const CATALOG_LAUNCH_RESULTS: ReadonlySet<string> = new Set(CATALOG_LAUNCH_RESULT_VALUES);
 export const OBLIGATION_STATUSES: ReadonlySet<string> = new Set(OBLIGATION_STATUS_VALUES);
 export const OBLIGATION_TRIGGERS: ReadonlySet<string> = new Set(OBLIGATION_TRIGGER_VALUES);
+export const OBLIGATION_PROTECTIONS: ReadonlySet<string> = new Set(OBLIGATION_PROTECTION_VALUES);
+export const OBLIGATION_PATHS: ReadonlySet<string> = new Set(OBLIGATION_PATH_VALUES);
 
 // Batch A: Graduated Containment, Sandbox Policy Assurance, Contract-Drift Alerts and Fleet
 // Watch. Names and values from sections 2.1, 2.4, 2.5 and 2.6 of the Trustabl OTEL Labels and
