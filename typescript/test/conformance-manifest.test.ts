@@ -69,6 +69,9 @@ it("test_enums_match_the_manifest", () => {
   expect(sorted(keys.EGRESS_TLS_DOWNGRADES)).toEqual(sorted(e.egress_tls_downgrade));
   expect(sorted(keys.TRACE_CONTEXT_HOPS)).toEqual(sorted(e.trace_context_hop));
   expect(sorted(keys.TRACE_CONTEXT_CARRIERS)).toEqual(sorted(e.trace_context_carrier));
+  expect(sorted(keys.AGENT_HANDOFF_MEDIUMS)).toEqual(sorted(e.agent_handoff_medium));
+  expect(sorted(keys.AGENT_HANDOFF_MAPPERS)).toEqual(sorted(e.agent_handoff_mapper));
+  expect(sorted(keys.AGENT_HANDOFF_TARGET_GUARDS)).toEqual(sorted(e.agent_handoff_target_guard));
 });
 
 it("test_the_token_key_we_may_fill_is_the_one_the_manifest_names", () => {

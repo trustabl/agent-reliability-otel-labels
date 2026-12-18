@@ -240,6 +240,12 @@ TRACE_CONTEXT_HOP = "trustabl.trace_context.hop"
 #: Where the request carried trace context, as sent (enum TRACE_CONTEXT_CARRIERS).
 TRACE_CONTEXT_CARRIER = "trustabl.trace_context.carrier"
 
+#: Agent handoff (OTL-123), on the receiving agent's span: the form handed-over
+#: context arrived in, the translation applied and whether it was checked.
+AGENT_HANDOFF_MEDIUM = "trustabl.agent_handoff.medium"
+AGENT_HANDOFF_MAPPER = "trustabl.agent_handoff.mapper"
+AGENT_HANDOFF_TARGET_GUARD = "trustabl.agent_handoff.target_guard"
+
 #: "pure", not "none": an omitted key already means "unknown", and
 #: trustabl.bind.method=none means something else again.
 SIDE_EFFECTS = frozenset({"pure", "read", "write", "irreversible"})
@@ -267,6 +273,9 @@ EGRESS_TLS_VERIFIES = frozenset({"full", "custom_ca", "off", "not_tls"})
 EGRESS_TLS_DOWNGRADES = frozenset({"none", "retry_unverified"})
 TRACE_CONTEXT_HOPS = frozenset({"mcp_server", "integration_platform", "gateway", "other"})
 TRACE_CONTEXT_CARRIERS = frozenset({"mcp_meta", "http_header", "vendor_header", "tool_arguments", "none"})
+AGENT_HANDOFF_MEDIUMS = frozenset({"text", "kv_cache", "hidden_state", "other"})
+AGENT_HANDOFF_MAPPERS = frozenset({"none", "pinned", "unpinned"})
+AGENT_HANDOFF_TARGET_GUARDS = frozenset({"applied", "none"})
 
 # Batch D: Agentic Identity (2.2), Compositional Risk / Admitter (2.8), Bound
 # Estate (2.10), Collaboration Contracts (2.18) and Intent Extractors (2.19) of

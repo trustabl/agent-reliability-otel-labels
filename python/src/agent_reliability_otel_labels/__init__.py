@@ -28,6 +28,7 @@ from agent_reliability_otel_labels.containment import mark_containment
 from agent_reliability_otel_labels.drift import mark_contract_drift
 from agent_reliability_otel_labels.egress import mark_egress_tls
 from agent_reliability_otel_labels.trace_context import mark_trace_context
+from agent_reliability_otel_labels.agent_handoff import mark_agent_handoff
 from agent_reliability_otel_labels.fleet import mark_fleet_watch
 from agent_reliability_otel_labels.sandbox import mark_sandbox_assurance
 from agent_reliability_otel_labels.stop import (
@@ -78,5 +79,6 @@ __all__ = [
     "mark_template_eval",
     "mark_egress_tls",
     "mark_trace_context",
+    "mark_agent_handoff",
     "keys",
 ]

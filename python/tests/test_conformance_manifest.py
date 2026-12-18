@@ -62,6 +62,9 @@ def test_enums_match_the_manifest():
     assert set(m["egress_tls_downgrade"]) == set(keys.EGRESS_TLS_DOWNGRADES)
     assert set(m["trace_context_hop"]) == set(keys.TRACE_CONTEXT_HOPS)
     assert set(m["trace_context_carrier"]) == set(keys.TRACE_CONTEXT_CARRIERS)
+    assert set(m["agent_handoff_medium"]) == set(keys.AGENT_HANDOFF_MEDIUMS)
+    assert set(m["agent_handoff_mapper"]) == set(keys.AGENT_HANDOFF_MAPPERS)
+    assert set(m["agent_handoff_target_guard"]) == set(keys.AGENT_HANDOFF_TARGET_GUARDS)
 
 
 def test_the_token_key_we_may_fill_is_the_one_the_manifest_names():

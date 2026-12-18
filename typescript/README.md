@@ -118,6 +118,21 @@ markEgressTls(span, { verify: "full" });
 markEgressTls(span, { verify: "off" }); // same span: tls_verify=off, tls_downgrade=retry_unverified
 ```
 
+On the span of the agent that received handed-over work, call `markAgentHandoff` with the form
+the context arrived in, as the host observed it (with AVP, the negotiated `SessionInfo`, never
+`cross_model=`): `text`, `kv_cache`, `hidden_state` or `other`. A `text` handoff takes no
+`mapper` or `targetGuard`; any other medium needs both. `mapper` is `none` (no translation: the
+same model on both sides), `pinned` (the host checked, before use, that the translation was the
+one fixed ahead of time) or `unpinned`; `targetGuard` is `applied` (the received state itself
+was checked before the receiver generated from it) or `none`. Calls on one span keep the
+riskiest: a later `text` call writes nothing, differing non-text media become `other`, `mapper`
+keeps `unpinned` over `pinned` over `none`, and a `none` guard sticks. It never records cache
+bytes, state, a model hash or a map id:
+
+```typescript
+markAgentHandoff(span, { medium: "kv_cache", mapper: "none", targetGuard: "none" });
+```
+
 ### Identity, Admitter, Bound Estate, Collaboration, Intent (batch D)
 
 Labels for five control-plane features, emitted by the control plane or a PEP on spans it already
@@ -275,6 +290,9 @@ markIntent(span, { ruleId: "r-017", ruleSource: "observed", taskProfile: "repo-w
 | `trustabl.egress.tls_downgrade` | client span of a model or tool request | Did a retry drop verification? `none`, `retry_unverified` |
 | `trustabl.trace_context.hop` | client span of a call to an MCP server, integration platform or gateway | Which kind of hop the request went to: `mcp_server`, `integration_platform`, `gateway`, `other` (another kind, or several on one span) |
 | `trustabl.trace_context.carrier` | client span of a call to an MCP server, integration platform or gateway | Where the request carried trace context, as sent: `mcp_meta`, `http_header`, `vendor_header`, `tool_arguments`, `none` |
+| `trustabl.agent_handoff.medium` | receiving agent span at handoff | How did handed-over context arrive? `text`, `kv_cache`, `hidden_state`, `other` |
+| `trustabl.agent_handoff.mapper` | receiving agent span at handoff | Was the translation into the receiver's model the one fixed ahead of time? `none`, `pinned`, `unpinned`; absent for `text` |
+| `trustabl.agent_handoff.target_guard` | receiving agent span at handoff | Was the received state checked before use? `applied`, `none`; absent for `text` |
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |

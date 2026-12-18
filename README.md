@@ -446,6 +446,76 @@ hop joined the trace is read from the trace, not from a label. The runtime
 rules `trace_context_in_tool_arguments`, `trace_context_not_sent` (shadow) and
 `trace_context_hop_not_joined` (shadow) read them.
 
+## Label an agent handoff
+
+On the span of the agent that received handed-over work (its `invoke_agent`
+span, or the model call that consumed the handed-over context when there is
+no agent span), record the form the context arrived in and whether it was
+checked before the receiver generated from it:
+
+```python
+mark_agent_handoff(span, medium="kv_cache", mapper="none", target_guard="none")
+```
+
+```typescript
+markAgentHandoff(span, { medium: "kv_cache", mapper: "none", targetGuard: "none" });
+```
+
+```go
+_ = otellabels.MarkAgentHandoff(span, otellabels.AgentHandoff{
+	Medium: otellabels.MediumKVCache, Mapper: otellabels.MapperNone, TargetGuard: otellabels.TargetGuardNone,
+})
+```
+
+Label what the receiving host observed it took in, never what it asked for: a
+host that cannot see the outcome does not call the helper, and a span with no
+`trustabl.agent_handoff.medium` says nothing about the handoff. `medium` is
+`text` (readable messages), `kv_cache` (a key-value cache), `hidden_state`
+(hidden states, or a projection of them into the receiver's model) or `other`
+(another non-text form). A `text` handoff writes `medium` only, and passing
+`mapper` or `target_guard` with it is rejected. Any other medium needs both:
+
+- `mapper`: `none` when no translation was applied (the same model on both
+  sides); `pinned` when the host itself checked, before use, that the
+  translation it applied was the one the operator fixed ahead of time (a
+  learned adapter loaded by digest, or a computed projection whose map or
+  source and target model digests the host checked); `unpinned` for anything
+  else (chosen by name or `latest`, chosen by the sender, or unchecked).
+- `target_guard`: `applied` when a check ran on the received state itself, on
+  the receiving side, before the receiver generated from it; `none` otherwise.
+  A text filter on the sender's messages is not a target guard: it is the
+  filter a non-text handoff bypasses.
+
+Repeat calls on one span keep the riskiest: a `text` call after a non-text
+one writes nothing, a non-text call after `text` writes its three values, two
+non-text calls keep their medium when it matches and become `other` when it
+differs, `mapper` keeps `unpinned` over `pinned` over `none`, and a `none`
+target guard sticks. A recorded value that is not one of its strings counts
+as absent. A span whose attributes cannot be read (a wrapper, not an SDK
+span) has nothing to merge with: each non-text call is written as given, and
+a `text` call writes nothing there, since it might hide an earlier non-text
+one it cannot see. An unknown or non-string value raises (Go: returns an
+error) and writes nothing.
+
+With AVP (Agent Vector Protocol), read the negotiated `SessionInfo` after the
+handshake, never `cross_model=` or other arguments:
+
+| AVP `SessionInfo` after the handshake | `medium` | `mapper` |
+|---|---|---|
+| `mode == CommunicationMode.JSON` (any `resolution_path`, including `json_fallback`) | `text` | (not written) |
+| `mode == LATENT`, `avp_map_id == ""` (same model) | `kv_cache` | `none` |
+| `mode == LATENT`, `avp_map_id != ""` (cross-model projection) | `hidden_state` | `pinned` only when the host itself checked the map or the model digests against values it fixed ahead of time; otherwise `unpinned` |
+
+`target_guard` comes from the host's own code (AVP has no guard). Never write
+`avp_map_id`, `local_identity` / `remote_identity` or any model hash to a
+span: they are identifiers, and the labels carry enums only. AVP writes none
+of these labels; the host calling it does.
+
+The three labels are attribute spec 1.8's addition (profile 1.4.0). They are
+`trustabl.agent_handoff.*`, not `trustabl.handoff.*` (the Handshake boundary
+stop) and not `trustabl.handoff_id` (the run hand-off id). The runtime rule
+`agent_handoff_latent_unguarded` (shadow) reads them.
+
 ## What it writes
 
 | Attribute | On | Answers |
@@ -605,6 +675,9 @@ rules `trace_context_in_tool_arguments`, `trace_context_not_sent` (shadow) and
 | `trustabl.egress.tls_downgrade` | client span of a model or tool request | Did a retry drop verification? `none`, `retry_unverified` |
 | `trustabl.trace_context.hop` | client span of a call to an MCP server, integration platform or gateway | Which kind of hop the request went to: `mcp_server`, `integration_platform`, `gateway`, `other` (another kind, or several on one span) |
 | `trustabl.trace_context.carrier` | client span of a call to an MCP server, integration platform or gateway | Where the request carried trace context, as sent: `mcp_meta`, `http_header`, `vendor_header`, `tool_arguments`, `none` |
+| `trustabl.agent_handoff.medium` | receiving agent span at handoff | How did handed-over context arrive? `text`, `kv_cache`, `hidden_state`, `other` |
+| `trustabl.agent_handoff.mapper` | receiving agent span at handoff | Was the translation into the receiver's model the one fixed ahead of time? `none`, `pinned`, `unpinned`; absent for `text` |
+| `trustabl.agent_handoff.target_guard` | receiving agent span at handoff | Was the received state checked before use? `applied`, `none`; absent for `text` |
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |
@@ -849,7 +922,7 @@ spec addition when this ships.
 
 | Binding | State |
 |---|---|
-| Python | implemented, 533 tests |
+| Python | implemented, 566 tests |
 | TypeScript | implemented; run against a real Vercel AI SDK agent with a scripted model |
 | Go | implemented; run against a real Google ADK agent with a scripted model |
 
