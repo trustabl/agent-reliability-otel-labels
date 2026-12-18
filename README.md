@@ -401,6 +401,51 @@ The two labels are attribute spec 1.8's addition (profile 1.4.0). The runtime
 rules `egress_tls_retry_unverified` and `egress_tls_unverified` (shadow) read
 them.
 
+## Label trace context at a hop
+
+On the caller's client span for a call to an MCP server, integration platform
+or gateway (the MCP `tools/call` client span, else the `execute_tool` span that
+wraps the call), record which kind of hop the call went to and where the
+request carried trace context:
+
+```python
+mark_trace_context(span, hop="mcp_server", carrier="mcp_meta")
+```
+
+```typescript
+markTraceContext(span, { hop: "mcp_server", carrier: "mcp_meta" });
+```
+
+```go
+_ = otellabels.MarkTraceContext(span, otellabels.TraceContextSent{Hop: otellabels.HopMCPServer, Carrier: otellabels.CarrierMCPMeta})
+```
+
+| What the request carried, as sent | `carrier` |
+|---|---|
+| `traceparent` in the JSON-RPC `params._meta` | `mcp_meta` |
+| A trace-propagation header on the HTTP request: `traceparent`, `b3`, `uber-trace-id`, `x-datadog-*`, `X-Amzn-Trace-Id` | `http_header` |
+| A header only one platform reads (Workato `X-Workato-Customer-Traceparent`) | `vendor_header` |
+| Trace context anywhere in `params.arguments` | `tool_arguments` |
+| None of these, or only `baggage` / `tracestate` | `none` |
+
+Label what the request carried as sent, from a transport hook or the client's
+send hook, never from library settings. If you did not observe the request,
+write neither key: absent is not a guessed `none`.
+
+Repeat calls on one span keep the carrier highest in `tool_arguments` >
+`mcp_meta` > `vendor_header` > `http_header` > `none`, whatever the hop; `hop`
+stays when the calls agree and becomes `other` when they differ. One request
+can carry two carriers (MCP over an instrumented HTTP client): call once per
+carrier. An earlier value that is not one of the strings counts as absent, and
+a span whose attributes cannot be read takes each call as given. It never
+records a propagation value, trace or span id, header name, host or URL. An
+unknown value raises (Go: returns an error) and writes nothing.
+
+The two labels are attribute spec 1.8's addition (profile 1.4.0). Whether the
+hop joined the trace is read from the trace, not from a label. The runtime
+rules `trace_context_in_tool_arguments`, `trace_context_not_sent` (shadow) and
+`trace_context_hop_not_joined` (shadow) read them.
+
 ## What it writes
 
 | Attribute | On | Answers |
@@ -558,6 +603,8 @@ them.
 | `trustabl.template_eval.context_secrets` | task / tool span that rendered a template field | Could the template context reach connections, variables or the environment? |
 | `trustabl.egress.tls_verify` | client span of a model or tool request | Was the connection's certificate checked? `full` (certificate and hostname), `custom_ca` (against a custom CA bundle), `off` (not checked), `not_tls` (plain HTTP) |
 | `trustabl.egress.tls_downgrade` | client span of a model or tool request | Did a retry drop verification? `none`, `retry_unverified` |
+| `trustabl.trace_context.hop` | client span of a call to an MCP server, integration platform or gateway | Which kind of hop the request went to: `mcp_server`, `integration_platform`, `gateway`, `other` (another kind, or several on one span) |
+| `trustabl.trace_context.carrier` | client span of a call to an MCP server, integration platform or gateway | Where the request carried trace context, as sent: `mcp_meta`, `http_header`, `vendor_header`, `tool_arguments`, `none` |
 | `trustabl.cot.present` | model calls | Did this call reason? Omitted when nothing says either way. |
 | `trustabl.cot.text_fp` | model calls | Was this the same reasoning text? The text itself is never stored. |
 | `trustabl.cot.mode` | model calls | `explicit_cot`, `latent`, `symbolic`, `hybrid` or `none`, as you declare it. Omitted when unknown. |
@@ -802,7 +849,7 @@ spec addition when this ships.
 
 | Binding | State |
 |---|---|
-| Python | implemented, 511 tests |
+| Python | implemented, 533 tests |
 | TypeScript | implemented; run against a real Vercel AI SDK agent with a scripted model |
 | Go | implemented; run against a real Google ADK agent with a scripted model |
 

@@ -57,6 +57,8 @@ export type {
   StopScope,
   TemplateEvalInputOrigin,
   TemplateEvalRenderer,
+  TraceContextCarrier,
+  TraceContextHop,
 } from "./keys.js";
 
 export { CanonicalizationError, canonicalFp, canonicalJson, stripVolatile } from "./canonical.js";
@@ -72,6 +74,7 @@ export { markReasoning, type ReasoningOptions } from "./reasoning.js";
 export { markRender, type Render } from "./render.js";
 export { markTemplateEval, type TemplateEval } from "./template-eval.js";
 export { type EgressTls, markEgressTls } from "./egress.js";
+export { markTraceContext, type TraceContextSent } from "./trace-context.js";
 export { markConstraint } from "./constraint.js";
 
 export { type Binding, bindAuthority } from "./authority.js";
