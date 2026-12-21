@@ -6,7 +6,9 @@
 
 import { expect, it } from "vitest";
 
-import { keys, markConstraint } from "../src/index.js";
+import type { Span } from "@opentelemetry/api";
+
+import { keys, markConstraint, markGuardianUnreachable } from "../src/index.js";
 import { finished, tracing, withSpan } from "./tracing.js";
 
 const CONSTRAINT_KEYS: string[] = [keys.CONSTRAINT_DECISION, keys.CONSTRAINT_KIND, keys.CONSTRAINT_REASON_CODE];
@@ -112,5 +114,37 @@ it("test_a_host_may_record_that_the_guardian_was_unreachable", () => {
   expect(constraintOn(answer)).toEqual({
     [keys.CONSTRAINT_DECISION]: "deny",
     [keys.CONSTRAINT_REASON_CODE]: "GUARDIAN_UNREACHABLE",
+  });
+});
+
+/** Run before(span), then markGuardianUnreachable; return the span's attributes. */
+function unreachableOn(before?: (span: Span) => void): Record<string, unknown> {
+  const { tracer, exporter } = tracing();
+  withSpan(tracer, "execute_tool", (span) => {
+    before?.(span);
+    markGuardianUnreachable(span);
+  });
+  return { ...finished(exporter).attributes };
+}
+
+it("test_mark_guardian_unreachable_writes_a_deny_with_its_reason_and_error_type", () => {
+  expect(unreachableOn()).toEqual({
+    [keys.CONSTRAINT_DECISION]: "deny",
+    [keys.CONSTRAINT_REASON_CODE]: "GUARDIAN_UNREACHABLE",
+    "error.type": "guardian_unreachable",
+  });
+});
+
+it("test_mark_guardian_unreachable_keeps_an_earlier_decision", () => {
+  const got = unreachableOn((s) => markConstraint(s, { [keys.CONSTRAINT_DECISION]: "allow" }));
+  expect(got).toEqual({ [keys.CONSTRAINT_DECISION]: "allow" });
+});
+
+it("test_mark_guardian_unreachable_keeps_an_existing_error_type", () => {
+  const got = unreachableOn((s) => s.setAttribute("error.type", "timeout"));
+  expect(got).toEqual({
+    [keys.CONSTRAINT_DECISION]: "deny",
+    [keys.CONSTRAINT_REASON_CODE]: "GUARDIAN_UNREACHABLE",
+    "error.type": "timeout",
   });
 });

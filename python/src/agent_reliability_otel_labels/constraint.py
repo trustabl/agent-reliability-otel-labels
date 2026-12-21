@@ -55,6 +55,37 @@ def mark_constraint(span, labels):
     span.set_attributes(attrs)
 
 
+#: The error.type mark_guardian_unreachable writes.
+ERROR_TYPE_GUARDIAN_UNREACHABLE = "guardian_unreachable"
+
+#: OpenTelemetry's error.type, not a trustabl.* key.
+_ERROR_TYPE = "error.type"
+
+
+def mark_guardian_unreachable(span):
+    """Label one execute_tool span: a tool call the host refused because it asked
+    the Guardian and got no answer (OWASP ACS on_decision_failure: deny). It writes
+    trustabl.constraint.decision "deny" and reason_code GUARDIAN_UNREACHABLE, so
+    the rules count an outage apart from a policy denial, and OpenTelemetry's
+    error.type "guardian_unreachable" when the span has none and its attributes
+    can be read (error.type is OTel's key, so one already there is never
+    overwritten). The cause of the failure is not written: a timeout or
+    connection message can name a host. Nothing is written when the span already
+    carries a decision.
+    """
+    if _unusable(span):
+        return
+    earlier = _existing(span, keys.CONSTRAINT_DECISION)
+    if earlier is not None and earlier is not _UNREADABLE:
+        return
+    mark_constraint(span, {
+        keys.CONSTRAINT_DECISION: "deny",
+        keys.CONSTRAINT_REASON_CODE: keys.REASON_GUARDIAN_UNREACHABLE,
+    })
+    if _existing(span, _ERROR_TYPE) is None:
+        span.set_attribute(_ERROR_TYPE, ERROR_TYPE_GUARDIAN_UNREACHABLE)
+
+
 def _data_classes(value):
     """Read the data class from an answer: a string or a list of strings, as JSON
     decodes it. Keep the classes the spec defines, each once, sorted, so one set
