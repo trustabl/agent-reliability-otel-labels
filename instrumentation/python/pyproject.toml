@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agent-reliability-otel-instrumentation"
+version = "0.1.0.dev0"
+description = "Runtime instrumentors that write the agent-reliability process labels for you"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+# NOT YET PUBLISHABLE: the labels dependency is a path reference because
+# mark_retrieval_span (and the other post-0.1.1 helpers) are on main but not in
+# the released labels package. Once labels 0.2.0 is on PyPI this line becomes
+# "agent-reliability-otel-labels>=0.2.0". PyPI rejects direct references, which
+# is the point: it cannot be published by accident.
+dependencies = [
+  "agent-reliability-otel-labels @ {root:parent:parent:uri}/python",
+  "opentelemetry-api>=1.20",
+  "opentelemetry-instrumentation>=0.41b0",
+  "wrapt>=1.14",
+]
+
+[project.optional-dependencies]
+openai-agents = ["openai-agents>=0.21.0,<0.28"]
+test = [
+  "openai-agents>=0.21.0,<0.28",
+  "opentelemetry-sdk>=1.20",
+  "pytest>=7",
+]
+
+[project.entry-points.opentelemetry_instrumentor]
+trustabl_openai_agents = "agent_reliability_otel_instrumentation:OpenAIAgentsInstrumentor"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agent_reliability_otel_instrumentation"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["bridges: needs a real third-party bridge installed (separate CI job)"]

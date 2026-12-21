@@ -19,6 +19,11 @@ OpenInference or a framework's native `gen_ai` support all qualify.
 An agent emitting no telemetry gets nothing from this, and the honest fix there
 is to add an instrumentation library, not this one.
 
+## Don't want to call the helpers yourself?
+
+`instrumentation/python/` ([README](instrumentation/python/README.md)) is a runtime
+instrumentor for the OpenAI Agents SDK that writes these labels for you. Not yet published.
+
 ## Install
 
 ```bash
